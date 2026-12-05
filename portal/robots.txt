@@ -1,4 +1,14 @@
 # Private preview: no indexing, no AI crawlers or assistants.
+# Link-preview fetchers (WhatsApp, LinkedIn, Telegram) may read only the login page and its logo image.
+User-agent: facebookexternalhit
+User-agent: WhatsApp
+User-agent: LinkedInBot
+User-agent: TelegramBot
+User-agent: Twitterbot
+Allow: /$
+Allow: /assets/
+Disallow: /
+
 User-agent: *
 Disallow: /
 
