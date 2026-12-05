@@ -126,9 +126,11 @@ jobs:
           (timeout 90 npx --yes wrangler@4 pages deployment tail --project-name "$PROJECT" --environment production --format json > tail.json 2>tail.err &) ; sleep 15
           node scripts/voice-smoke.mjs "https://$PROJECT.pages.dev" || true
           node scripts/voice-smoke.mjs "https://$SUB.$ZONE" custom || true
+          bash scripts/zone-check.sh || true
           for f in webm mp4; do
+            command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
             if [ $f = webm ]; then ffmpeg -loglevel error -f lavfi -i "sine=frequency=300:duration=3" -c:a libopus -b:a 48k /tmp/t.webm; else ffmpeg -loglevel error -f lavfi -i "sine=frequency=300:duration=3" -c:a aac /tmp/t.mp4; fi
-            node scripts/voice-smoke.mjs "https://$SUB.$ZONE" "file:/tmp/t.$f" || true
+            node scripts/voice-smoke.mjs "https://$PROJECT.pages.dev" "file:/tmp/t.$f" || true
           done
           sleep 10
           jq -rc 'select(.event.request.url != null and (.event.request.url|test("/api/(stt|ask|speak)"))) | {url:(.event.request.url|sub("\\?.*";"")), status:.event.response.status, outcome, exc:[.exceptions[]?|.name+": "+.message], logs:[.logs[]?|.message|tostring]}' tail.json 2>/dev/null | head -20 | while read -r l; do echo "::notice title=server log::$l"; done
