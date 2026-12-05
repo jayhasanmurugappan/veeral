@@ -1,5 +1,6 @@
 import { fail, httpError, json, readSession, sha256hex } from "../lib/util.js";
 import { gwHeaders, gwOn, gwUrl } from "../lib/gw.js";
+import { track } from "../lib/track.js";
 
 // MurugappanAI (an India4o property). Walkie-talkie only: one recording of at most 60 seconds per turn.
 // Voice in: ElevenLabs speech-to-text. Answer: Claude through our own API key. Nothing is trained on anything.
@@ -26,6 +27,12 @@ Use only the facts below. Never mention other customers, partners or other proje
 Facts:${FACTS}`;
 }
 
+async function trackUse(env, request, session, u) {
+  const sid = session.i || session.e;
+  await track(env, request, "stt_secs", { email: session.e, sid, units: Number(u.secs) || 0 });
+  await track(env, request, "llm_tokens", { email: session.e, sid, units: (Number(u.tokens_in) || 0) + (Number(u.tokens_out) || 0), extra: (u.tokens_in || 0) + "/" + (u.tokens_out || 0) });
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     const session = await readSession(env, request).catch(() => null);
@@ -36,7 +43,9 @@ export async function onRequestPost({ request, env }) {
       for (const k of ["lang", "secs", "audio"]) if (inForm.get(k) != null) fd.append(k, inForm.get(k));
       const g = await fetch(gwUrl(env, "/v1/ask"), { method: "POST", headers: gwHeaders(env, { "x-who": await sha256hex(session.e) }), body: fd, signal: AbortSignal.timeout(65000) }).catch(() => null);
       if (!g) throw httpError(502, "MurugappanAI is not reachable right now. Please try again.");
-      return new Response(await g.text(), { status: g.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      const gt = await g.text();
+      if (g.ok) { try { const u = JSON.parse(gt).usage || {}; await trackUse(env, request, session, u); } catch { /* usage is best effort */ } }
+      return new Response(gt, { status: g.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     }
     if (!env.ELEVENLABS_API_KEY || !env.ANTHROPIC_API_KEY) throw httpError(503, "MurugappanAI voice is not configured yet.");
 
@@ -100,6 +109,7 @@ export async function onRequestPost({ request, env }) {
           (aj.usage && aj.usage.input_tokens) || null, (aj.usage && aj.usage.output_tokens) || null).run();
       logged = true;
     }
+    await trackUse(env, request, session, { secs, tokens_in: (aj.usage && aj.usage.input_tokens) || 0, tokens_out: (aj.usage && aj.usage.output_tokens) || 0 });
     return json({ ok: true, transcript, answer, lang: langKey, logged });
   } catch (e) {
     return fail(e);

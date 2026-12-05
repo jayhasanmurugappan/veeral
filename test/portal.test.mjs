@@ -15,7 +15,7 @@ async function idToken(over = {}, provider = "google.com") {
   const head = jenc({ alg: "RS256", kid: "k1", typ: "JWT" });
   const pay = jenc({
     iss: "https://securetoken.google.com/" + PID, aud: PID, sub: "u1", iat: now, exp: now + 3600,
-    email: "alliance@india4o.com", email_verified: true, firebase: { sign_in_provider: provider }, ...over,
+    email: "alice@example.test", email_verified: true, firebase: { sign_in_provider: provider }, ...over,
   });
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(head + "." + pay));
   return head + "." + pay + "." + b64u.enc(sig);
@@ -36,7 +36,7 @@ globalThis.fetch = async (url, init) => {
   throw new Error("unexpected fetch " + url);
 };
 
-const env = { SESSION_SECRET: "x".repeat(40), WHATSAPP_API_ACCESS_TOKEN: "WATOKEN", WHATSAPP_PHONE_NUMBER_ID: "123", WHATSAPP_OTP_TEMPLATE_NAME: "veeral_verify_code" };
+const env = { SESSION_SECRET: "x".repeat(40), ALLOWED_EMAILS: "alice@example.test,bob@example.test", WHATSAPP_API_ACCESS_TOKEN: "WATOKEN", WHATSAPP_PHONE_NUMBER_ID: "123", WHATSAPP_OTP_TEMPLATE_NAME: "veeral_verify_code" };
 const post = (path, body) => new Request("https://t.example" + path, { method: "POST", body: JSON.stringify(body) });
 const j = async (r) => ({ status: r.status, ...(await r.json()) });
 const next = async () => new Response("SECRET PAGE");
@@ -76,7 +76,7 @@ const cookie = res.headers.get("set-cookie");
 assert.match(cookie, /HttpOnly/); assert.match(cookie, /Secure/);
 
 // 6. challenge cannot be reused by another email
-r = await j(await waVerify({ request: post("/api/wa-verify", { idToken: await idToken({ email: "hasan@qualitypower.co.in" }), challenge, code: sentCode }), env }));
+r = await j(await waVerify({ request: post("/api/wa-verify", { idToken: await idToken({ email: "bob@example.test" }), challenge, code: sentCode }), env }));
 assert.equal(r.status, 403);
 
 // 7. cookie opens /app; tampered cookie does not
@@ -93,7 +93,7 @@ r = await j(await waVerify({ request: post("/api/wa-verify", { idToken: tok, cha
 assert.equal(r.status, 400);
 
 // 9. WhatsApp not configured
-r = await j(await waSend({ request: post("/api/wa-send", { idToken: tok, phone: "+919876543210" }), env: { SESSION_SECRET: env.SESSION_SECRET } }));
+r = await j(await waSend({ request: post("/api/wa-send", { idToken: tok, phone: "+919876543210" }), env: { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: env.ALLOWED_EMAILS } }));
 assert.equal(r.status, 503);
 
 
@@ -122,8 +122,8 @@ r = await ask({ request: new Request("https://t.example/api/ask", { method: "POS
 assert.equal(r.status, 401, "no voice without session");
 const hdr = { cookie: ck };
 r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("ta") }), env: voiceEnv }));
-assert.equal(r.status, 200); assert.equal(r.answer, "Varunesh ji will confirm."); assert.equal(inserts.length, 1);
-assert.ok(!inserts[0].a.includes("alliance@india4o.com"), "email is stored only as a hash");
+assert.equal(r.status, 200); assert.equal(r.answer, "Varunesh ji will confirm."); assert.equal(inserts.filter((x) => x.sql.includes("INTO convo")).length, 1);
+assert.ok(!inserts.filter((x) => x.sql.includes("INTO convo"))[0].a.includes("alice@example.test"), "email is stored only as a hash");
 r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("ta", 10) }), env: voiceEnv }));
 assert.equal(r.status, 400);
 r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("ta") }), env }));
@@ -142,12 +142,64 @@ globalThis.fetch = async (url, init) => {
   if (u === "https://gw.example/v1/speak") return new Response("MP3");
   throw new Error("direct provider call in gateway mode: " + u);
 };
-const gwEnv = { SESSION_SECRET: env.SESSION_SECRET, MAI_SITE_TOKEN: "T0K", MAI_GATEWAY_URL: "https://gw.example" };
+const gwEnv = { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: env.ALLOWED_EMAILS, MAI_SITE_TOKEN: "T0K", MAI_GATEWAY_URL: "https://gw.example" };
 r = await j(await waSend({ request: post("/api/wa-send", { idToken: await idToken({}, "google.com"), phone: "+919876543210" }), env: gwEnv }));
 assert.equal(r.status, 200);
 r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("hi") }), env: gwEnv }));
 assert.equal(r.status, 200); assert.equal(r.answer, "via gateway");
 const sp2 = await speak({ request: new Request("https://t.example/api/speak", { method: "POST", headers: hdr, body: JSON.stringify({ text: "hello" }) }), env: gwEnv });
 assert.equal(sp2.status, 200);
+
+// 12. Admin: tracking with IP and approximate city, and the email + phone gate (real SQL through node:sqlite)
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { onRequestPost as ping } from "../functions/api/ping.js";
+import { onRequestGet as adminData } from "../functions/api/admin/data.js";
+import { makeSession } from "../functions/lib/util.js";
+const ADM = "admin@example.test", VIEW = "viewer@example.test", ADM_PHONE = "+919000000001";
+const sq = new DatabaseSync(":memory:"); sq.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
+const d1 = { prepare(sql) { const st = sq.prepare(sql); return { bind(...a) { return {
+  run: async () => { st.run(...a); return {}; }, first: async () => { const v = st.get(...a); return v ? { ...v } : null; }, all: async () => ({ results: st.all(...a).map((x) => ({ ...x })) }) }; } }; } };
+const env3 = { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: ADM + "," + VIEW, ADMIN_EMAIL: ADM, ADMIN_PHONE: "9000000001",
+  WHATSAPP_API_ACCESS_TOKEN: "WATOKEN", WHATSAPP_PHONE_NUMBER_ID: "123", WHATSAPP_OTP_TEMPLATE_NAME: "veeral_verify_code", ELEVENLABS_API_KEY: "XI", ELEVENLABS_VOICE_ID: "v1", DB: d1 };
+let otp2 = null;
+globalThis.fetch = async (url, init) => {
+  const u = String(url);
+  if (u.includes("securetoken@system")) return new Response(JSON.stringify({ keys: [jwk] }));
+  if (u.includes("graph.facebook.com")) { otp2 = JSON.parse(init.body).template.components[0].parameters[0].text; return new Response("{}"); }
+  if (u.includes("text-to-speech")) return new Response("MP3");
+  if (u.includes("user/subscription")) return new Response(JSON.stringify({ tier: "creator", character_count: 1200, character_limit: 100000, next_character_count_reset_unix: 1800000000 }));
+  throw new Error("unexpected " + u);
+};
+const reqAt = (path, init = {}) => { const q = new Request("https://t.example" + path, { ...init, headers: { "cf-connecting-ip": "203.0.113.7", "user-agent": "TestPhone", ...(init.headers || {}) } }); Object.defineProperty(q, "cf", { value: { city: "Testville", region: "Test Region", country: "IN" } }); return q; };
+const admTok = await idToken({ email: ADM });
+r = await j(await waSend({ request: reqAt("/api/wa-send", { method: "POST", body: JSON.stringify({ idToken: admTok, phone: "+91 90000 00001" }) }), env: env3 }));
+assert.equal(r.status, 200);
+const ver = await waVerify({ request: reqAt("/api/wa-verify", { method: "POST", body: JSON.stringify({ idToken: admTok, challenge: r.challenge, code: otp2 }) }), env: env3 });
+assert.equal(ver.status, 200);
+const admCk = ver.headers.get("set-cookie").split(";")[0];
+await waSend({ request: reqAt("/api/wa-send", { method: "POST", body: JSON.stringify({ idToken: await idToken({ email: "stranger@example.test" }), phone: "+919876543210" }) }), env: env3 });
+const pingReq = () => reqAt("/api/ping", { method: "POST", headers: { cookie: admCk }, body: "{}" });
+assert.equal((await j(await ping({ request: pingReq(), env: env3 }))).status, 200);
+assert.equal((await j(await ping({ request: pingReq(), env: env3 }))).skipped, true, "pings closer than 20 s are not double counted");
+await speak({ request: reqAt("/api/speak", { method: "POST", headers: { cookie: admCk }, body: JSON.stringify({ text: "hello" }) }), env: env3 });
+const gate = async (email, phone) => { const c = "dtw_session=" + (await makeSession(env3, email, "x", phone)); return middleware({ request: reqAt("/admin/", { headers: { cookie: c } }), env: env3, next }); };
+assert.equal((await gate(ADM, ADM_PHONE)).status, 200);
+assert.equal((await gate(ADM, "+919876543210")).status, 404, "right email, wrong phone");
+assert.equal((await gate(VIEW, ADM_PHONE)).status, 404, "right phone, wrong email");
+assert.equal((await middleware({ request: reqAt("/api/admin/data"), env: env3, next })).status, 404);
+assert.equal((await gate.call(null, ADM, ADM_PHONE)).status, 200);
+assert.equal((await middleware({ request: reqAt("/admin/", { headers: { cookie: admCk } }), env: { ...env3, ADMIN_PHONE: "" }, next })).status, 404, "no admin until ADMIN_PHONE is set");
+const other = await adminData({ request: reqAt("/api/admin/data", { headers: { cookie: "dtw_session=" + (await makeSession(env3, VIEW, "x", ADM_PHONE)) } }), env: env3 });
+assert.equal(other.status, 404);
+const ad = await j(await adminData({ request: reqAt("/api/admin/data?days=7", { headers: { cookie: admCk } }), env: env3 }));
+assert.equal(ad.status, 200);
+const me = ad.users.find((u) => u.email === ADM);
+assert.equal(me.logins, 1); assert.equal(me.secs_on_site, 30); assert.equal(me.tts_chars, 5);
+assert.equal(me.last_ip, "203.0.113.7"); assert.equal(me.last_city, "Testville, Test Region, IN");
+assert.ok(ad.signins.some((x) => x.kind === "login_ok" && x.phone === ADM_PHONE));
+assert.ok(ad.signins.some((x) => x.kind === "denied" && x.email === "stranger@example.test"), "blocked attempts are logged");
+assert.equal(ad.account.elevenlabs.character_limit, 100000);
+globalThis.fetch = prev;
 
 console.log("all portal checks passed");

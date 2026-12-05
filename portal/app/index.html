@@ -454,6 +454,12 @@ setScene(1);requestAnimationFrame(frame);
   new MutationObserver(function(){setTimeout(layout,30);setTimeout(layout,350)}).observe(stage,{attributes:true,attributeFilter:['class']});
   new ResizeObserver(function(){stage.style.setProperty('--ph',(stage.classList.contains('land')?0:mai.offsetHeight)+'px')}).observe(mai);
 })();
+
+(function(){
+  function send(b){try{fetch("/api/ping",{method:"POST",credentials:"same-origin",keepalive:true,headers:{"content-type":"application/json"},body:JSON.stringify(b||{})}).then(function(r){if(r.status===401)location.href="/?next=/app/"}).catch(function(){})}catch(e){}}
+  send({start:true});
+  setInterval(function(){if(document.visibilityState==="visible")send()},30000);
+})();
 </script>
 </body>
 </html>

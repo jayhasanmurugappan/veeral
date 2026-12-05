@@ -108,8 +108,20 @@ export async function verifyFirebaseToken(env, token) {
 }
 
 /* ---- session cookie ---- */
-export async function makeSession(env, email, phoneTail) {
-  const payload = jenc({ e: email, p: phoneTail, x: Math.floor(Date.now() / 1000) + SESSION_SECONDS });
+export async function phoneHash(env, phone) { return (await hmac(secret(env), "ph|" + phone)).slice(0, 24); }
+export function adminPhone(raw) {
+  const d = String(raw || "").replace(/\D/g, "");
+  return d.length === 10 ? "+91" + d : d ? "+" + d : "";
+}
+/** Admin = Jay's Gmail AND his WhatsApp number, both verified in the same sign-in. ADMIN_PHONE is a GitHub secret (the repo is public). */
+export async function isAdmin(env, s) {
+  if (!s || !env.ADMIN_PHONE) return false;
+  if (String(s.e).toLowerCase() !== String(env.ADMIN_EMAIL || "jayhasanmurugappan@gmail.com").trim().toLowerCase()) return false;
+  return Boolean(s.h) && safeEq(s.h, await phoneHash(env, adminPhone(env.ADMIN_PHONE)));
+}
+export async function makeSession(env, email, phoneTail, phone) {
+  const i = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const payload = jenc({ e: email, p: phoneTail, h: phone ? await phoneHash(env, phone) : "", i, x: Math.floor(Date.now() / 1000) + SESSION_SECONDS });
   return payload + "." + (await hmac(secret(env), "sess|" + payload));
 }
 export async function readSession(env, request) {

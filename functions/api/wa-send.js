@@ -2,12 +2,15 @@ import {
   OTP_SECONDS, fail, hmac, httpError, jenc, json, normalizePhone, secret, verifyFirebaseToken,
 } from "../lib/util.js";
 import { gwHeaders, gwOn, gwUrl } from "../lib/gw.js";
+import { claimedEmail, track } from "../lib/track.js";
 
 // Step 2a: the email is already verified (Firebase ID token). Send a 6-digit code to WhatsApp.
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json().catch(() => ({}));
-    const who = await verifyFirebaseToken(env, body.idToken);
+    let who;
+    try { who = await verifyFirebaseToken(env, body.idToken); }
+    catch (e) { if (e.status === 403) await track(env, request, "denied", { email: claimedEmail(body.idToken), extra: String(e.message).slice(0, 80) }); throw e; }
     const phone = normalizePhone(body.phone);
     // Same secret names as the other i5o sites (netipower), so one set of GitHub secrets is enough.
     const token = env.WHATSAPP_API_ACCESS_TOKEN || env.WA_TOKEN;
@@ -46,6 +49,7 @@ export async function onRequestPost({ request, env }) {
         throw httpError(502, "WhatsApp could not deliver the code. Check the number and that it is on WhatsApp.");
       }
     }
+    await track(env, request, "otp_sent", { email: who.email, phone });
     return json({ ok: true, challenge: jenc({ e: who.email, ph: phone, x: exp, s: sig }), expiresIn: OTP_SECONDS });
   } catch (e) {
     return fail(e);

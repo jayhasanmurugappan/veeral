@@ -14,3 +14,12 @@ CREATE TABLE IF NOT EXISTS convo (
   source     TEXT NOT NULL DEFAULT 'prt-dtwin-veeral-101'
 );
 CREATE INDEX IF NOT EXISTS convo_who_ts ON convo (who, ts);
+
+-- Admin tracking: every sign-in, page view, 30 s time ping and voice/token usage, with IP and approximate city.
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL,
+  email TEXT, phone TEXT, sid TEXT, ip TEXT, city TEXT, region TEXT, country TEXT, ua TEXT, units REAL, extra TEXT
+);
+CREATE INDEX IF NOT EXISTS events_kind_ts ON events (kind, ts);
+CREATE INDEX IF NOT EXISTS events_email_ts ON events (email, ts);
+CREATE INDEX IF NOT EXISTS events_sid_kind ON events (sid, kind, ts);

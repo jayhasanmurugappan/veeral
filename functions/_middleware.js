@@ -1,13 +1,17 @@
-import { readSession } from "./lib/util.js";
+import { isAdmin, readSession } from "./lib/util.js";
 
-// Everything under /app needs a session that has passed BOTH email and WhatsApp verification.
+// /app needs a session that passed BOTH email and WhatsApp verification. /admin and /api/admin additionally need Jay's Gmail + his WhatsApp number.
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const p = url.pathname;
-  if (p === "/app" || p.startsWith("/app/")) {
+  const isApp = p === "/app" || p.startsWith("/app/");
+  const isAdm = p === "/admin" || p.startsWith("/admin/") || p.startsWith("/api/admin");
+  if (isApp || isAdm) {
     let session = null;
     try { session = await readSession(context.env, context.request); } catch { session = null; }
-    if (!session) {
+    if (isAdm) {
+      if (!(await isAdmin(context.env, session))) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    } else if (!session) {
       return new Response(null, { status: 302, headers: { location: "/?next=" + encodeURIComponent(p), "cache-control": "no-store" } });
     }
     const res = await context.next();

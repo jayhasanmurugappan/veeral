@@ -55,6 +55,8 @@ jobs:
       - name: Push server secrets to Pages
         env:
           ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
+          ADMIN_PHONE: ${{ secrets.ADMIN_PHONE }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           WHATSAPP_API_ACCESS_TOKEN: ${{ secrets.WHATSAPP_API_ACCESS_TOKEN }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           WHATSAPP_OTP_TEMPLATE_NAME: ${{ secrets.WHATSAPP_OTP_TEMPLATE_NAME }}
@@ -73,7 +75,7 @@ jobs:
             SESSION_SECRET=$(printf 'veeral-dtwin-session-v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
           fi
           export SESSION_SECRET
-          for n in SESSION_SECRET ALLOWED_EMAILS WHATSAPP_API_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_OTP_TEMPLATE_NAME WHATSAPP_OTP_TEMPLATE_LANGUAGE ANTHROPIC_API_KEY ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID ELEVENLABS_TTS_MODEL ELEVENLABS_STT_MODEL ELEVENLABS_ISOLATE ELEVENLABS_ZERO_RETENTION; do
+          for n in SESSION_SECRET ALLOWED_EMAILS ADMIN_PHONE ADMIN_EMAIL WHATSAPP_API_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_OTP_TEMPLATE_NAME WHATSAPP_OTP_TEMPLATE_LANGUAGE ANTHROPIC_API_KEY ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID ELEVENLABS_TTS_MODEL ELEVENLABS_STT_MODEL ELEVENLABS_ISOLATE ELEVENLABS_ZERO_RETENTION; do
             v="${!n}"
             if [ -n "$v" ]; then printf %s "$v" | npx --yes wrangler@4 pages secret put "$n" --project-name "$PROJECT" >/dev/null && echo "set $n"
             else echo "not provided: $n (left as it is on the Pages project)"; fi
