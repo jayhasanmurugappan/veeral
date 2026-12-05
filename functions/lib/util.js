@@ -64,6 +64,14 @@ export function httpError(status, message) {
   return e;
 }
 
+/** Open access (default): any verified Gmail or Microsoft/Outlook account plus any verified WhatsApp number may enter.
+ *  Set ACCESS_MODE=allowlist to go back to the ALLOWED_EMAILS list. Admin stays Jay's Gmail + his number only. */
+export function openAccess(env) {
+  return String(env.ACCESS_MODE || "open").trim().toLowerCase() !== "allowlist";
+}
+export function emailAllowed(env, email) {
+  return openAccess(env) || allowedEmails(env).includes(String(email).toLowerCase());
+}
 export function allowedEmails(env) {
   return String(env.ALLOWED_EMAILS || DEFAULT_ALLOWED)
     .split(",")
@@ -103,7 +111,7 @@ export async function verifyFirebaseToken(env, token) {
   const email = String(p.email || "").toLowerCase();
   if (!email) throw httpError(403, "Your account has no email address.");
   if (p.email_verified !== true) throw httpError(403, "The provider has not confirmed this email address. Try the other sign-in option.");
-  if (!allowedEmails(env).includes(email)) throw httpError(403, "This email is not on the access list.");
+  if (!emailAllowed(env, email)) throw httpError(403, "This email is not on the access list.");
   return { email, provider, uid: p.sub };
 }
 
@@ -144,7 +152,7 @@ export async function readSession(env, request) {
   let o;
   try { o = jdec(payload); } catch { return null; }
   if (!o.x || o.x < Date.now() / 1000) return null;
-  if (!allowedEmails(env).includes(String(o.e))) return null;
+  if (!emailAllowed(env, o.e)) return null;
   if (viaToken && !o.t) return null; // a bearer header only accepts short-lived voice tokens
   if (!viaToken && o.t) return null;
   return o;

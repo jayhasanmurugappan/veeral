@@ -36,7 +36,7 @@ globalThis.fetch = async (url, init) => {
   throw new Error("unexpected fetch " + url);
 };
 
-const env = { SESSION_SECRET: "x".repeat(40), ALLOWED_EMAILS: "alice@example.test,bob@example.test", WHATSAPP_API_ACCESS_TOKEN: "WATOKEN", WHATSAPP_PHONE_NUMBER_ID: "123", WHATSAPP_OTP_TEMPLATE_NAME: "veeral_verify_code" };
+const env = { SESSION_SECRET: "x".repeat(40), ALLOWED_EMAILS: "alice@example.test,bob@example.test", ACCESS_MODE: "allowlist", WHATSAPP_API_ACCESS_TOKEN: "WATOKEN", WHATSAPP_PHONE_NUMBER_ID: "123", WHATSAPP_OTP_TEMPLATE_NAME: "veeral_verify_code" };
 const post = (path, body) => new Request("https://t.example" + path, { method: "POST", body: JSON.stringify(body) });
 const j = async (r) => ({ status: r.status, ...(await r.json()) });
 const next = async () => new Response("SECRET PAGE");
@@ -93,7 +93,7 @@ r = await j(await waVerify({ request: post("/api/wa-verify", { idToken: tok, cha
 assert.equal(r.status, 400);
 
 // 9. WhatsApp not configured
-r = await j(await waSend({ request: post("/api/wa-send", { idToken: tok, phone: "+919876543210" }), env: { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: env.ALLOWED_EMAILS } }));
+r = await j(await waSend({ request: post("/api/wa-send", { idToken: tok, phone: "+919876543210" }), env: { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: env.ALLOWED_EMAILS, ACCESS_MODE: "allowlist" } }));
 assert.equal(r.status, 503);
 
 
@@ -172,7 +172,7 @@ globalThis.fetch = async (url, init) => {
   if (u === "https://gw.example/v1/speak") return new Response("MP3");
   throw new Error("direct provider call in gateway mode: " + u);
 };
-const gwEnv = { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: env.ALLOWED_EMAILS, MAI_SITE_TOKEN: "T0K", MAI_GATEWAY_URL: "https://gw.example" };
+const gwEnv = { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: env.ALLOWED_EMAILS, ACCESS_MODE: "allowlist", MAI_SITE_TOKEN: "T0K", MAI_GATEWAY_URL: "https://gw.example" };
 r = await j(await waSend({ request: post("/api/wa-send", { idToken: await idToken({}, "google.com"), phone: "+919876543210" }), env: gwEnv }));
 assert.equal(r.status, 200);
 r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("hi") }), env: gwEnv }));
@@ -190,7 +190,7 @@ const ADM = "admin@example.test", VIEW = "viewer@example.test", ADM_PHONE = "+91
 const sq = new DatabaseSync(":memory:"); sq.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
 const d1 = { prepare(sql) { const st = sq.prepare(sql); return { bind(...a) { return {
   run: async () => { st.run(...a); return {}; }, first: async () => { const v = st.get(...a); return v ? { ...v } : null; }, all: async () => ({ results: st.all(...a).map((x) => ({ ...x })) }) }; } }; } };
-const env3 = { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: ADM + "," + VIEW, ADMIN_EMAIL: ADM, ADMIN_PHONE: "9000000001",
+const env3 = { SESSION_SECRET: env.SESSION_SECRET, ALLOWED_EMAILS: ADM + "," + VIEW, ACCESS_MODE: "allowlist", ADMIN_EMAIL: ADM, ADMIN_PHONE: "9000000001",
   WHATSAPP_API_ACCESS_TOKEN: "WATOKEN", WHATSAPP_PHONE_NUMBER_ID: "123", WHATSAPP_OTP_TEMPLATE_NAME: "veeral_verify_code", ELEVENLABS_API_KEY: "XI", ELEVENLABS_VOICE_ID: "v1", DB: d1 };
 let otp2 = null;
 globalThis.fetch = async (url, init) => {
@@ -253,4 +253,28 @@ console.log("all portal checks passed");
   const other = await apiMw({ request: new Request("https://p.pages.dev/api/stt", { method: "OPTIONS", headers: { origin: "https://evil.example" } }), next: async () => new Response("x") });
   assert.equal(other.headers.get("access-control-allow-origin"), null);
   console.log("backup voice route checks passed");
+}
+
+// 14. Open access (the default): any verified Google or Microsoft email + any WhatsApp number gets in; admin stays locked
+{
+  const { makeSession: ms, readSession: rs3, openAccess } = await import("../functions/lib/util.js");
+  const openEnv = { ...env }; delete openEnv.ACCESS_MODE;
+  assert.equal(openAccess(openEnv), true);
+  const raw = await ms(openEnv, "stranger@example.test", "4321", "+919811112222");
+  const req = new Request("https://t.example/app/", { headers: { cookie: "dtw_session=" + raw } });
+  assert.ok(await rs3(openEnv, req), "any verified user gets a session in open mode");
+  assert.equal(await rs3(env, req), null, "allow-list mode still blocks strangers");
+  let o = await j(await waSend({ request: post("/api/wa-send", { idToken: await idToken({ email: "stranger@example.test" }), phone: "+919876543210" }), env: openEnv }));
+  assert.notEqual(o.status, 403, "stranger passes the email gate in open mode");
+  o = await j(await waSend({ request: post("/api/wa-send", { idToken: await idToken({ email: "stranger@example.test", email_verified: false }), phone: "+919876543210" }), env: openEnv }));
+  assert.equal(o.status, 403, "email must still be verified");
+  o = await j(await waSend({ request: post("/api/wa-send", { idToken: await idToken({ email: "stranger@example.test" }, "password"), phone: "+919876543210" }), env: openEnv }));
+  assert.equal(o.status, 403, "only Google or Microsoft sign-in");
+  const appOk = await middleware({ request: req, env: openEnv, next: async () => new Response("app") });
+  assert.equal(appOk.status, 200);
+  const adm = await middleware({ request: new Request("https://t.example/admini/", { headers: { cookie: "dtw_session=" + raw } }), env: { ...openEnv, ADMIN_PHONE: "9000000001" }, next: async () => new Response("admin") });
+  assert.equal(adm.status, 404, "admin stays hidden from everyone else");
+  const admApi = await middleware({ request: new Request("https://t.example/api/admin/data", { headers: { cookie: "dtw_session=" + raw } }), env: { ...openEnv, ADMIN_PHONE: "9000000001" }, next: async () => new Response("admin") });
+  assert.equal(admApi.status, 404);
+  console.log("open access checks passed");
 }
