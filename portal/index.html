@@ -29,10 +29,13 @@
   .msg.err{color:#ff9aa2}
   .ok{color:#7ff0ac;font-size:13px;margin:0 0 4px}
   .hide{display:none}
+  #mesh{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .card{position:relative;z-index:2}
   .fine{margin-top:14px;font-size:11.5px;color:var(--mut);line-height:1.45}
 </style>
 </head>
 <body>
+<canvas id="mesh" aria-hidden="true"></canvas>
 <main class="card">
   <h1>Veeral digital twin 101</h1>
   <p class="sub">Private preview. Two quick checks: your email, then your WhatsApp number.</p>
@@ -60,6 +63,7 @@
 </main>
 
 <script src="/config.js"></script>
+<script src="/mesh.js"></script>
 <script type="module">
 const FB="https://www.gstatic.com/firebasejs/10.14.1/";
 const $=id=>document.getElementById(id);
