@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,noai,noimageai">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veeral Reversing Rectifier: 3D Wireframe Animation of the Two USPs</title>
+<style>
+  :root{--bg:#0a111d;--panel:#101a2b;--line:#22324d;--txt:#dbe6f7;--mut:#8da2c2;--amber:#ffb454;--cyan:#38d4ff;--red:#ff5d5d;--green:#4be08a}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#1c0307;color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:14px 12px 28px}
+  h1{font-size:18px;margin:2px 0 2px;letter-spacing:.2px}
+  .sub{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tab{flex:1;padding:10px 8px;border:1px solid var(--line);background:var(--panel);color:var(--mut);border-radius:10px;font-size:13.5px;cursor:pointer;text-align:center}
+  .tab.on{color:#fff;border-color:#3b6aa8;background:#14233b;box-shadow:0 0 0 1px #3b6aa8 inset}
+  .stage{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse 70% 65% at 50% 45%,#c8323b 0%,#8f1621 32%,#4a0a12 62%,#1c0307 100%)}
+  canvas{display:block;width:100%;height:min(62vh,450px);touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .fsb{position:absolute;top:8px;right:8px;z-index:3;padding:7px 11px;border-radius:9px;border:1px solid #3b6aa8;background:rgba(16,36,66,.85);color:#fff;font-size:13px;cursor:pointer}
+  .fsb.act2{top:auto;bottom:54px;display:none;background:rgba(23,50,90,.92)}
+  .stage.full{position:fixed;inset:0;z-index:99;border:0;border-radius:0;background:radial-gradient(ellipse 70% 65% at 50% 45%,#c8323b 0%,#8f1621 32%,#4a0a12 62%,#1c0307 100%);display:flex;flex-direction:column}
+  .stage.full canvas{height:auto;flex:1;min-height:0}
+  .stage.full .fsb.act2{display:block}
+  .fsb.t{top:8px;right:auto;left:8px;display:none}.fsb.t2{left:auto;right:auto;margin-left:0}
+  .stage.full .fsb.t{display:block}
+  .fsb.t.on{border-color:#7fb0ee;background:#1b3f73}
+  .status{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line);font-size:13.5px;min-height:42px;background:#0c1626}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 8px currentColor;color:var(--green)}
+  .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  button.act{padding:10px 14px;border-radius:10px;border:1px solid #3b6aa8;background:#17325a;color:#fff;font-size:14px;cursor:pointer}
+  button.act.alt{background:#4a1f26;border-color:#a8404f}
+  button.act.ghost{background:transparent;border-color:var(--line);color:var(--mut)}
+  button.act:disabled{opacity:.5;cursor:default}
+  label.auto{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;margin-left:auto}
+  .gauge{display:none;margin:2px 0 8px}
+  .gauge .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-bottom:4px;gap:8px;flex-wrap:wrap}
+  .bar{position:relative;height:12px;border:1px solid var(--line);border-radius:7px;background:#0c1626;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--green),var(--amber),var(--red))}
+  .bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.85}
+  .notes{font-size:13px;line-height:1.5;color:#b9c8e0}
+  .notes ul{margin:6px 0 0 18px;padding:0}
+  .notes li{margin:3px 0}
+  .fine{color:var(--mut);font-size:11.5px;margin-top:10px}
+  .key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0 2px}
+  .key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:currentColor}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Veeral reversing rectifier: two USPs in 3D <a href="/api/logout" style="float:right;font-size:12px;font-weight:400;color:#ffd0d4">Sign out</a></h1>
+  <p class="sub">Offer to MAS Group: 3 × 8 kA, ±40 V water-cooled reversing rectifiers for the electro-coating line. Drag to rotate, scroll or pinch buttons to zoom.</p>
+
+  <div class="tabs">
+    <button class="tab on" id="tab1">1 · Immediate polarity reversal</button>
+    <button class="tab" id="tab2">2 · Ground-fault protection</button>
+  </div>
+
+  <div class="stage">
+    <button class="fsb" id="fs" title="Full screen">⛶ Full screen</button><button class="fsb t on" id="ft1">1 · Reversal</button><button class="fsb t" id="ft2" style="left:112px">2 · Ground fault</button><button class="fsb act2" id="fsAct">Reverse polarity</button>
+    <canvas id="c"></canvas>
+    <div class="status"><span class="dot" id="dot"></span><span id="status">Ready</span></div>
+  </div>
+
+  <div class="ctrl">
+    <button class="act" id="btnA">Reverse polarity</button>
+    <button class="act ghost" id="btnB">Reset view</button>
+    <button class="act ghost" id="zin">＋</button>
+    <button class="act ghost" id="zout">－</button>
+    <label class="auto"><input type="checkbox" id="dimOn" checked> Man &amp; dimensions</label><label class="auto" style="margin-left:6px"><input type="checkbox" id="auto" checked> Auto-play loop</label>
+  </div>
+
+  <div class="gauge" id="gauge">
+    <div class="row"><span>I<sub>GO</sub> <b id="gGo">100%</b></span><span>I<sub>RETURN</sub> <b id="gRet">100%</b></span><span>Difference ΔI <b id="gD">0%</b> (trip threshold marked)</span></div>
+    <div class="bar"><i id="gBar"></i><b id="gThr"></b></div>
+  </div>
+
+  <div class="key" id="key"></div>
+  <div class="notes" id="notes"></div>
+  <p class="fine">Panel shown: one 8 kA, ±40 V unit, 2.0 m wide × 1.4 m deep × 2.1 m high, next to a 5′10″ (1.78 m) man; the offer covers three units. Scene units are metres (floor grid = 1 m), but the transformer, tank and bus-bar runs are schematic. Illustrative animation, slowed down for viewing. It shows the working principle only: reversal time, trip threshold and trip time are not taken from the offer and must be quoted from Veeral's datasheet before this is shown to MAS Group.</p>
+</div>
+
+<script>
+(function(){
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=600,H=400,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);resize();
+
+/* ---------- 3D helpers ---------- */
+let yaw=-0.62,pitch=0.38,zoom=1,dragging=false,lastInteract=-99;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+function proj(p){
+  let x=p[0]-0.5,y=p[1]+0.2,z=p[2];
+  const cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const x1=x*cy+z*sy,z1=-x*sy+z*cy;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const y1=y*cp-z1*sp,z2=y*sp+z1*cp;
+  const d=26,f=d/(d+z2);
+  const s=Math.min(W/23.5,H/9.2)*zoom*f;
+  return [W/2+x1*s,H/2+10-y1*s,z2,f];
+}
+const dA=z=>clamp(0.9-z*0.03,0.28,1);
+function L(a,b,col,w,alpha){const A=proj(a),B=proj(b);ctx.globalAlpha=alpha==null?dA((A[2]+B[2])/2):alpha;ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()}
+function poly(pts,col,w,alpha){for(let i=0;i<pts.length-1;i++)L(pts[i],pts[i+1],col,w,alpha)}
+const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function box(x0,x1,y0,y1,z0,z1,col,w,alpha){const v=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];E.forEach(e=>L(v[e[0]],v[e[1]],col,w,alpha))}
+function glowBox(b,col,k){box(...b,col,5,0.10*k);box(...b,col,2.4,0.35*k);box(...b,col,1.2,0.95)}
+const labels=[];
+function T(txt,p,col,dx,dy,al,sz){labels.push([txt,p,col||'#cfe0ff',dx||0,dy||0,al||'center',sz||11])}
+function drawLabels(){
+  ctx.globalAlpha=1;
+  labels.forEach(l=>{const P=proj(l[1]);ctx.font='600 '+l[6]+'px system-ui,sans-serif';ctx.textAlign=l[5];ctx.lineWidth=3.5;ctx.strokeStyle='#2a0509';ctx.strokeText(l[0],P[0]+l[3],P[1]+l[4]);ctx.fillStyle=l[2];ctx.fillText(l[0],P[0]+l[3],P[1]+l[4])});
+  labels.length=0;
+}
+
+/* ---------- geometry ---------- */
+const CAB=[-5,-3,-1.4,0.7,-0.7,0.7], TRF=[-9.6,-7.0,-1.4,1.0,-1.0,1.0], TANK=[3,8,-1.4,0.6,-1.3,1.3];
+const FWD=[-4.8,-3.2,-0.05,0.55,-0.5,0.5], REV=[-4.8,-3.2,-1.25,-0.45,-0.5,0.5];
+const FX=1.5; // fault position along GO bus
+const P={
+  goA:[[-3.6,.7,.7],[-3.6,1.4,.7],[4.5,1.4,.7],[4.5,-.2,.7]],
+  goB:[[4.5,-.2,.7],[6.5,-.2,.7],[6.5,-.2,-.7],[6.5,1.4,-.7]],
+  ret:[[6.5,1.4,-.7],[-3.6,1.4,-.7],[-3.6,.7,-.7]],
+  fault:[[4.5,-.2,.7],[4.5,-1.4,.7]],
+  earth:[[4.5,-1.4,.7],[-4.2,-1.4,.7]]
+};
+for(const k in P){const a=P[k];let c=[0];for(let i=1;i<a.length;i++){const d=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1],a[i][2]-a[i-1][2]);c.push(c[i-1]+d)}a.cum=c;a.len=c[c.length-1]}
+function at(path,d){d=((d%path.len)+path.len)%path.len;let i=1;while(i<path.cum.length-1&&path.cum[i]<d)i++;const t=(d-path.cum[i-1])/(path.cum[i]-path.cum[i-1]||1),a=path[i-1],b=path[i];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+let Pacc=0;
+function particles(path,frac,sign,col){
+  frac=Math.abs(frac);if(frac<0.02)return;const zk=Math.sqrt(zoom);
+  const N=Math.max(4,Math.round(path.len*1.5));
+  for(let i=0;i<N;i++){
+    if(((i*0.61803)%1)>=frac)continue;
+    const p=at(path,(i/N)*path.len+Pacc),Q=proj(p);
+    const c=col||(sign>=0?'#ffb454':'#38d4ff');
+    ctx.globalAlpha=dA(Q[2])*0.25;ctx.fillStyle=c;ctx.beginPath();ctx.arc(Q[0],Q[1],10*Q[3]*zk,0,6.283);ctx.fill();
+    ctx.globalAlpha=dA(Q[2]);ctx.beginPath();ctx.arc(Q[0],Q[1],4.6*Q[3]*zk,0,6.283);ctx.fill();
+  }
+}
+function plate(x,col,sign){
+  const y0=-1.0,y1=0.4,z0=-1.0,z1=1.0;
+  poly([[x,y0,z0],[x,y1,z0],[x,y1,z1],[x,y0,z1],[x,y0,z0]],col,2,0.95);
+  for(let i=1;i<5;i++){const z=z0+(z1-z0)*i/5;L([x,y0,z],[x,y1,z],col,1,0.45)}
+  T(sign,[x,0.85,0],col,0,0,'center',20);
+}
+function ground(){
+  const c='#e49aa2',y=-1.4;
+  for(let x=-11;x<=9;x+=1)L([x,y,-3],[x,y,3],c,1,0.2);
+  for(let z=-3;z<=3;z+=1)L([-11,y,z],[9,y,z],c,1,0.2);
+  T('EARTH / FLOOR (grid = 1 m)',[8,y,2.8],'#ffd0d4',0,0,'center',10);
+}
+function circ(c,r,pl,col,w){const pts=[];for(let i=0;i<=16;i++){const a=i/16*6.2832,u=Math.cos(a)*r,v=Math.sin(a)*r;pts.push(pl==='h'?[c[0]+u,c[1],c[2]+v]:pl==='x'?[c[0],c[1]+u,c[2]+v]:[c[0]+u,c[1]+v,c[2]])}poly(pts,col,w,0.95)}
+function dim(a,b,tk,txt,col,dx,dy){
+  L(a,b,col,1.4,0.95);
+  [a,b].forEach(q=>L([q[0]-tk[0],q[1]-tk[1],q[2]-tk[2]],[q[0]+tk[0],q[1]+tk[1],q[2]+tk[2]],col,1.4,0.95));
+  T(txt,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],col,dx||0,dy||0,'center',11);
+}
+function man(){
+  const fl=-1.4,x=-2.2,z=1.8,c='#fff3c4';
+  const H=1.78,hy=fl+H-0.11;           // head centre
+  box(x-0.2,x-0.03,fl,fl+0.86,z-0.09,z+0.09,c,1.3);box(x+0.03,x+0.2,fl,fl+0.86,z-0.09,z+0.09,c,1.3);   // legs
+  box(x-0.22,x+0.22,fl+0.86,fl+1.44,z-0.12,z+0.12,c,1.3);                                            // torso
+  box(x-0.31,x-0.23,fl+0.82,fl+1.42,z-0.06,z+0.06,c,1.2);box(x+0.23,x+0.31,fl+0.82,fl+1.42,z-0.06,z+0.06,c,1.2); // arms
+  L([x,fl+1.44,z],[x,fl+1.56,z],c,1.3);                                                              // neck
+  circ([x,hy,z],0.11,'h',c,1.2);circ([x,hy,z],0.11,'x',c,1.2);circ([x,hy,z],0.11,'z',c,1.2);
+  circ([x,hy+0.07,z],0.08,'h',c,1);circ([x,hy-0.07,z],0.08,'h',c,1);
+  dim([x+0.7,fl,z],[x+0.7,fl+H,z],[0.1,0,0],"1.78 m (5′10″)",c,48,0);
+  T('MAN',[x,fl+H,z],c,0,-12,'center',10.5);
+}
+function dims(){
+  const c='#ffe27a';
+  dim([-5.45,-1.4,.7],[-5.45,0.7,.7],[0.1,0,0],'2.1 m',c,-26,0);
+  dim([-5,-1.4,1.15],[-3,-1.4,1.15],[0,0,0.1],'2.0 m',c,0,16);
+  dim([-2.6,-1.4,-.7],[-2.6,-1.4,.7],[0.1,0,0],'1.4 m',c,34,10);
+  man();
+}
+/* ---------- state ---------- */
+let scene=1,tAbs=0;
+const S1={sign:1,I:1,seq:null,timer:0,hist:[]};
+const S2={I:1,If:0,fault:false,tripped:false,over:0,tripT:0,timer:0,hist:[]};
+const THR=0.08;
+const $=id=>document.getElementById(id);
+const statusEl=$('status'),dot=$('dot');
+function setStatus(txt,col){statusEl.textContent=txt;dot.style.color=col;dot.style.background=col}
+function reverseNow(){if(!S1.seq){S1.seq={t:0,from:S1.sign};$('btnA').disabled=true}}
+function injectFault(){if(!S2.fault&&!S2.tripped){S2.fault=true;$('btnA').disabled=true}}
+function resetS2(){S2.I=1;S2.If=0;S2.fault=false;S2.tripped=false;S2.over=0;S2.tripT=0;S2.timer=0;S2.hist.length=0;$('btnA').disabled=false;$('btnA').textContent='Inject earth fault'}
+function setScene(n){
+  scene=n;$('tab1').classList.toggle('on',n===1);$('tab2').classList.toggle('on',n===2);
+  $('gauge').style.display=n===2?'block':'none';
+  $('gThr').style.left=(THR/0.5*100)+'%';
+  if(n===1){
+    S1.seq=null;S1.sign=1;S1.I=1;S1.hist.length=0;S1.timer=0;
+    $('btnA').disabled=false;$('btnA').textContent='Reverse polarity';$('btnA').className='act';
+    $('key').innerHTML='<span style="color:#ffb454">forward current</span><span style="color:#38d4ff">reverse current</span><span style="color:#4be08a">bridge firing</span>';
+    $('notes').innerHTML='<b>What you are seeing</b><ul><li>One four-quadrant rectifier holds two thyristor bridges: FORWARD on top, REVERSE below.</li><li>On a reverse command the forward bridge stops carrying current, there is a very short dead interval, and the reverse bridge takes over.</li><li>The tank electrodes swap polarity: + becomes −, and the current direction in both bus bars flips.</li><li>Why it matters: a short reversal means less time spent at zero current on a high-speed line, so less wastage.</li></ul>';
+    yaw=-0.62;pitch=0.38;
+  }else{
+    resetS2();$('btnA').className='act alt';
+    $('key').innerHTML='<span style="color:#ffb454">load current</span><span style="color:#fff1a8">earth-fault leakage</span><span style="color:#38d4ff">CT sensing</span>';
+    $('notes').innerHTML='<b>What you are seeing</b><ul><li>Two current sensors (CT-GO and CT-RET) watch the current going out and coming back on the DC bus bars.</li><li>Healthy line: GO and RETURN are equal, so the difference is zero.</li><li>Earth fault in the coating tank: part of the current leaks from the tank to earth, so RETURN drops below GO and the difference rises above the threshold.</li><li>The controller blocks the gating pulses and trips. The same GO-minus-RETURN check works in either current direction, so it still protects after a polarity reversal.</li></ul>';
+    yaw=-0.62;pitch=0.38;
+  }
+}
+$('tab1').onclick=()=>setScene(1);$('tab2').onclick=()=>setScene(2);
+$('btnA').onclick=()=>{if(scene===1)reverseNow();else if(S2.tripped)resetS2();else injectFault()};
+$('btnB').onclick=()=>{if(scene===2&&S2.tripped)resetS2();yaw=-0.62;pitch=0.38;zoom=1};
+$('zin').onclick=()=>{zoom=clamp(zoom*1.15,0.6,2.2)};$('zout').onclick=()=>{zoom=clamp(zoom/1.15,0.6,2.2)};
+
+/* full screen */
+const stage=document.querySelector('.stage'),fsBtn=$('fs');
+function setFull(on){stage.classList.toggle('full',on);fsBtn.textContent=on?'✕ Exit full screen':'⛶ Full screen';setTimeout(resize,60);setTimeout(resize,300)}
+function isFull(){return stage.classList.contains('full')}
+fsBtn.onclick=()=>{
+  if(isFull()){try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}setFull(false);return}
+  setFull(true);
+  try{const r=stage.requestFullscreen&&stage.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(_){}
+};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&isFull())setFull(false);else setTimeout(resize,60)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isFull())setFull(false)});
+$('fsAct').onclick=()=>$('btnA').click();$('ft1').onclick=()=>setScene(1);$('ft2').onclick=()=>setScene(2);
+/* drag to rotate */
+let px=0,py=0;
+cv.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;lastInteract=tAbs;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!dragging)return;yaw+=(e.clientX-px)*0.008;pitch=clamp(pitch+(e.clientY-py)*0.006,-0.15,1.1);px=e.clientX;py=e.clientY;lastInteract=tAbs});
+const up=()=>{dragging=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY<0?1.08:1/1.08),0.6,2.2);lastInteract=tAbs},{passive:false});
+
+/* ---------- update ---------- */
+function update(dt){
+  if(!dragging&&tAbs-lastInteract>3)yaw+=Math.sin(tAbs*0.35)*0.0016;
+  const auto=$('auto').checked;
+  if(scene===1){
+    const s=S1;
+    if(s.seq){
+      s.seq.t+=dt;const t=s.seq.t,f=s.seq.from;
+      if(t<0.5){s.I=f*(1-sm(t/0.5));setStatus('Step 1: '+(f>0?'FORWARD':'REVERSE')+' bridge current falls to zero','#ffb454')}
+      else if(t<0.62){s.I=0;setStatus('Step 2: dead interval, both bridges blocked','#ff5d5d')}
+      else if(t<1.12){s.I=-f*sm((t-0.62)/0.5);setStatus('Step 3: '+(f>0?'REVERSE':'FORWARD')+' bridge fires, current builds the other way','#38d4ff')}
+      else{s.sign=-f;s.I=s.sign;s.seq=null;s.timer=0;$('btnA').disabled=false}
+    }else{
+      setStatus(s.sign>0?'FORWARD polarity: plate A is +, current flows out on the GO bus':'REVERSED polarity: plate A is −, current flows out on the RETURN bus',s.sign>0?'#4be08a':'#38d4ff');
+      if(auto){s.timer+=dt;if(s.timer>3.4)reverseNow()}
+    }
+    Pacc+=dt*s.I*3.2;
+    s.hist.push([tAbs,s.I]);while(s.hist.length&&tAbs-s.hist[0][0]>7)s.hist.shift();
+  }else{
+    const s=S2;
+    if(s.fault&&!s.tripped)s.If=Math.min(0.30,s.If+dt*0.3);
+    const leak=s.If*s.I;
+    if(!s.tripped){
+      if(leak>THR){s.over+=dt;if(s.over>0.9){s.tripped=true;s.tripT=0}}else s.over=0;
+    }
+    if(s.tripped){s.tripT+=dt;s.I=Math.max(0,1-sm(s.tripT/0.45))}
+    const leakNow=s.If*s.I,iGo=s.I,iRet=s.I-leakNow;
+    $('gGo').textContent=Math.round(iGo*100)+'%';$('gRet').textContent=Math.round(iRet*100)+'%';
+    $('gD').textContent=Math.round(leakNow*100)+'%';$('gBar').style.width=Math.min(leakNow/0.5,1)*100+'%';
+    if(s.tripped){setStatus('TRIPPED: gating pulses blocked, line stopped, fault current gone','#ff5d5d')}
+    else if(s.fault){setStatus('EARTH FAULT at the tank: '+Math.round(leakNow*100)+'% of the current leaks to earth, RETURN < GO, controller is checking…','#ff5d5d')}
+    else setStatus('Healthy: GO = RETURN, difference ≈ 0','#4be08a');
+    if(s.tripped&&s.tripT>0.5)$('btnA').disabled=false,$('btnA').textContent='Reset after trip';
+    if(auto){
+      if(!s.fault&&!s.tripped){s.timer+=dt;if(s.timer>2.6)injectFault()}
+      else if(s.tripped&&s.tripT>3){resetS2()}
+    }
+    Pacc+=dt*s.I*3.2;
+    s.hist.push([tAbs,iGo,iRet]);while(s.hist.length&&tAbs-s.hist[0][0]>7)s.hist.shift();
+  }
+}
+
+/* ---------- drawing ---------- */
+function cabinetAndFeed(tripped){
+  const cc=tripped?'#ff5d5d':'#6fa8ff';
+  box(...CAB,cc,1.6,0.9);
+  box(...TRF,'#8fb6ff',1.4,0.85);
+  for(let i=0;i<3;i++){const x=-9.1+i*0.7;box(x,x+0.45,-1.1,0.7,-0.8,0.8,'#a9c4f0',1,0.6)}
+  [-0.6,0,0.6].forEach(z=>L([-7,-.4,z],[-5,-.4,z],'#8fb6ff',1.4));
+  [-0.6,0,0.6].forEach(z=>L([-11.2,-.4,z],[-9.6,-.4,z],'#5d7fb3',1.2,0.8));
+  T('3-ph supply',[-11,-.3,0],'#7f9bc9',0,-8,'center',10);
+  T('TRANSFORMER',[-8.3,1.0,0],'#9bbcf0',0,-8,'center',10);
+  T('4Q REVERSING RECTIFIER PANEL',[-4,0.7,0],cc,0,-30,'center',10.5);
+  if($('dimOn').checked)dims();
+}
+function busbars(){
+  const g='#c98a3c',r='#3aa5c9';
+  poly(P.goA,g,3.2,0.9);
+  poly(P.goB,'#7d8ea8',2,0.55);
+  poly(P.ret,r,3.2,0.9);
+  T('GO bus',[-0.8,1.4,.7],g,0,-8,'center',10.5);
+  T('RETURN bus',[-0.8,1.4,-.7],r,0,14,'center',10.5);
+}
+function tank(){
+  box(...TANK,'#a9ccff',1.4,0.9);
+  poly([[3,.2,-1.3],[8,.2,-1.3],[8,.2,1.3],[3,.2,1.3],[3,.2,-1.3]],'#7fe3ff',1,0.7);
+  T('ELECTRO-COATING TANK',[5.5,.6,1.3],'#d4e6ff',0,-8,'center',10.5);
+}
+function chart(series,cols,ymax){
+  const w=Math.min(W*0.42,230),h=64,x0=10,y0=H-h-10;
+  ctx.globalAlpha=1;ctx.fillStyle='rgba(30,4,8,.78)';ctx.strokeStyle='#22324d';ctx.lineWidth=1;
+  ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#2d4468';ctx.beginPath();ctx.moveTo(x0,y0+h/2);ctx.lineTo(x0+w,y0+h/2);ctx.stroke();
+  const hist=series;if(hist.length<2)return;
+  for(let k=1;k<=cols.length;k++){
+    ctx.strokeStyle=cols[k-1];ctx.lineWidth=k===1?2:1.6;ctx.beginPath();
+    hist.forEach((p,i)=>{const x=x0+w-(tAbs-p[0])/7*w,y=y0+h/2-(p[k]/ymax)*(h/2-6);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  }
+  ctx.fillStyle='#8da2c2';ctx.font='10px system-ui,sans-serif';ctx.textAlign='left';
+  ctx.fillText(cols.length===1?'Rectifier current (0 line = centre)':'I GO (amber) vs I RETURN (cyan)',x0+6,y0+11);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);ctx.lineCap='round';ctx.lineJoin='round';
+  ground();
+  if(scene===1){
+    const s=S1,I=s.I,pol=Math.abs(I)<0.06?0:Math.sign(I);
+    cabinetAndFeed(false);
+    glowBox(FWD,'#4be08a',pol>0?1:0);if(pol<=0)box(...FWD,'#3d6b57',1.2,0.8);
+    glowBox(REV,'#ffb454',pol<0?1:0);if(pol>=0)box(...REV,'#6b5a3a',1.2,0.8);
+    L([FWD[0],FWD[2],FWD[4]],[FWD[1],FWD[3],FWD[5]],'#2f6b52',1,0.5);L([REV[0],REV[2],REV[4]],[REV[1],REV[3],REV[5]],'#6b5a3a',1,0.5);
+    T('FWD bridge',[-4,0.55,0],pol>0?'#4be08a':'#5f8f7a',0,-5,'center',9.5);
+    T('REV bridge',[-4,-1.25,0],pol<0?'#ffb454':'#9a8660',0,13,'center',9.5);
+    busbars();tank();
+    plate(4.5,pol>0?'#ff6b6b':pol<0?'#4aa8ff':'#7d8ea8',pol>0?'+':pol<0?'−':'0');
+    plate(6.5,pol>0?'#4aa8ff':pol<0?'#ff6b6b':'#7d8ea8',pol>0?'−':pol<0?'+':'0');
+    const full=[P.goA,P.goB,P.ret];full.forEach(p=>particles(p,Math.abs(I),Math.sign(I)));
+    if(pol===0)T('0 A',[1.5,2.2,0],'#ff5d5d',0,0,'center',16);
+    drawLabels();chart(s.hist,['#ffb454'],1.15);
+  }else{
+    const s=S2,leak=s.If*s.I;
+    cabinetAndFeed(s.tripped);
+    glowBox(FWD,'#4be08a',s.tripped?0:(s.I>0.05?1:0));if(s.tripped||s.I<=0.05)box(...FWD,'#3d6b57',1.2,0.8);
+    box(...REV,'#6b5a3a',1.2,0.8);
+    T('FWD bridge',[-4,0.55,0],'#4be08a',0,-5,'center',9.5);
+    busbars();tank();plate(4.5,'#ff6b6b','+');plate(6.5,'#4aa8ff','−');
+    /* CT sensors + comparator */
+    const ctc=s.tripped?'#ff5d5d':'#38d4ff';
+    box(-2.1,-1.5,1.0,1.8,.35,1.05,ctc,2,0.95);box(-2.1,-1.5,1.0,1.8,-1.05,-.35,ctc,2,0.95);
+    T('CT-GO',[-1.8,1.8,.7],ctc,0,-7,'center',10);T('CT-RET',[-1.8,1.8,-.7],ctc,0,-7,'center',10);
+    box(-2.6,-1.0,3.0,3.8,-.5,.5,s.tripped?'#ff5d5d':'#38d4ff',1.6,0.95);
+    L([-1.8,1.8,.7],[-1.8,3.0,.2],ctc,1.4,0.8);L([-1.8,1.8,-.7],[-1.8,3.0,-.2],ctc,1.4,0.8);
+    T(s.tripped?'ΔI > LIMIT: TRIP':'COMPARE  GO − RETURN',[-1.8,3.8,0],s.tripped?'#ff5d5d':'#7fe3ff',0,-8,'center',10.5);
+    if(s.tripped){L([-2.6,3.4,0],[-4,0.7,0],'#ff5d5d',2,0.95);T('BLOCK GATING',[-3.6,2.2,0],'#ff5d5d',-34,0,'center',10)}
+    /* fault branch */
+    if(s.fault&&leak>0.01){
+      const a=P.fault[0],b=P.fault[1];let prev=a;
+      for(let i=1;i<=7;i++){const t=i/7,j=(Math.random()-.5)*0.55*(i<7?1:0);const q=[a[0]+j,a[1]+(b[1]-a[1])*t,a[2]+(Math.random()-.5)*0.2*(i<7?1:0)];L(prev,q,'#fff1a8',2.6,0.55+0.45*Math.random());prev=q}
+      poly(P.earth,'#ffc9ce',1.8,0.8);
+      T('EARTH FAULT: tank to earth',[4.5,-1.4,.7],'#fff1a8',0,18,'center',11);
+    }
+    const iGo=s.I,iRet=s.I-leak;
+    particles(P.goA,iGo,1);particles(P.goB,iRet,1);particles(P.ret,iRet,1);
+    if(leak>0.01){particles(P.fault,leak*3.2,1,'#fff1a8');particles(P.earth,leak*3.2,1,'#fff1a8')}
+    drawLabels();chart(s.hist,['#ffb454','#38d4ff'],1.15);
+  }
+  ctx.globalAlpha=1;
+}
+let last=performance.now();
+function frame(now){$('ft1').classList.toggle('on',scene===1);$('ft2').classList.toggle('on',scene===2);$('fsAct').textContent=$('btnA').textContent;$('fsAct').disabled=$('btnA').disabled;const dt=Math.min(0.05,(now-last)/1000);last=now;tAbs+=dt;update(dt);draw();requestAnimationFrame(frame)}
+setScene(1);requestAnimationFrame(frame);
+})();
+</script>
+
+<style>
+#mai{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(560px,94vw);background:rgba(28,3,7,.88);border:1px solid rgba(255,208,212,.35);border-radius:14px;padding:10px 12px;color:#ffe9eb;font:13px system-ui,sans-serif;backdrop-filter:blur(6px)}
+#mai .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+#mai .lg{border:1px solid rgba(255,208,212,.4);background:transparent;color:#ffd0d4;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+#mai .lg.on{background:#c8323b;color:#fff;border-color:#c8323b}
+#ptt{margin:8px auto 4px;display:block;width:84px;height:84px;border-radius:50%;border:0;background:#c8323b;color:#fff;font-weight:600;font-size:13px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;position:relative}
+#ptt.rec{background:#ff1f2d;box-shadow:0 0 0 6px rgba(255,31,45,.35)}
+#ptt[disabled]{opacity:.5}
+#mai .t{text-align:center;font-size:12px;opacity:.85;min-height:16px}
+#mai .a{margin-top:6px;max-height:84px;overflow:auto;text-align:center;line-height:1.35}
+#mai .a b{color:#ffd0d4}
+.brand{font-size:11px;opacity:.7;text-align:center}
+</style>
+<div id="mai" aria-label="MurugappanAI walkie-talkie">
+  <div class="brand">MurugappanAI &middot; an India4o property &middot; walkie-talkie</div>
+  <div class="row" id="langs"></div>
+  <button id="ptt" type="button">HOLD TO TALK</button>
+  <div class="t" id="st">Hold the button and speak. Maximum 1 minute per turn.</div>
+  <div class="a" id="out"></div>
+</div>
+<script>
+(function(){
+  var L=[["gu","ગુજરાતી"],["ta","தமிழ்"],["en","English"],["mr","मराठी"],["hi","हिन्दी"]];
+  var lang="en",MAX=60,rec=null,chunks=[],tick=null,t0=0,busy=false,stream=null;
+  var $=function(i){return document.getElementById(i)},st=$("st"),out=$("out"),btn=$("ptt");
+  try{lang=localStorage.getItem("mai_lang")||"en"}catch(e){}
+  var box=$("langs");
+  L.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="lg"+(x[0]===lang?" on":"");b.textContent=x[1];
+    b.onclick=function(){lang=x[0];try{localStorage.setItem("mai_lang",lang)}catch(e){}[].forEach.call(box.children,function(c){c.classList.remove("on")});b.classList.add("on")};box.appendChild(b)});
+  function pickMime(){var c=["audio/webm;codecs=opus","audio/mp4","audio/webm"];for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i]))return c[i]}return""}
+  function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+  async function start(e){
+    if(e)e.preventDefault();
+    if(busy||rec)return;
+    try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:true})}catch(x){st.textContent="Microphone permission is needed.";return}
+    var m=pickMime();rec=new MediaRecorder(stream,m?{mimeType:m}:{});chunks=[];
+    rec.ondataavailable=function(ev){if(ev.data&&ev.data.size)chunks.push(ev.data)};
+    rec.onstop=send;rec.start();t0=Date.now();btn.classList.add("rec");
+    tick=setInterval(function(){var left=Math.max(0,MAX-Math.floor((Date.now()-t0)/1000));st.textContent="Recording... "+left+" s left";if(left<=0)stop()},250);
+  }
+  function stop(){if(!rec||rec.state==="inactive")return;clearInterval(tick);btn.classList.remove("rec");rec.stop()}
+  async function send(){
+    var secs=Math.min(MAX,(Date.now()-t0)/1000),type=rec&&rec.mimeType||"audio/webm";rec=null;
+    var blob=new Blob(chunks,{type:type});
+    if(secs<1){st.textContent="Too short. Hold the button while you speak.";return}
+    busy=true;btn.disabled=true;st.textContent="Listening to what you said...";
+    try{
+      var fd=new FormData();fd.append("audio",blob,"talk");fd.append("lang",lang);fd.append("secs",secs.toFixed(1));
+      var r=await fetch("/api/ask",{method:"POST",body:fd,credentials:"same-origin"});
+      var j=await r.json().catch(function(){return{}});
+      if(r.status===401){location.href="/?next=/app/";return}
+      if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");
+      out.innerHTML="<b>You:</b> "+esc(j.transcript)+"<br><b>MurugappanAI:</b> "+esc(j.answer);
+      st.textContent="Speaking...";
+      var s=await fetch("/api/speak",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:j.answer}),credentials:"same-origin"});
+      if(s.ok){var a=new Audio(URL.createObjectURL(await s.blob()));a.onended=function(){st.textContent="Hold the button to talk again."};await a.play().catch(function(){st.textContent="Tap the button to hear the reply is blocked by the browser; read it above."})}
+      else st.textContent="Voice reply is not available, read the answer above.";
+    }catch(x){st.textContent=x.message||"Something went wrong."}
+    busy=false;btn.disabled=false;
+  }
+  btn.addEventListener("pointerdown",start);
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){btn.addEventListener(n,stop)});
+  btn.addEventListener("contextmenu",function(e){e.preventDefault()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+name = "prt-dtwin-veeral-101"
+pages_build_output_dir = "portal"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "prt-dtwin-veeral-101"
+database_id = "REPLACED_BY_THE_DEPLOY_WORKFLOW"

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,noai,noimageai">
+<title>Veeral digital twin 101: verify to continue</title>
+<style>
+  :root{--txt:#f5e6e8;--mut:#d9a9af;--line:#7a2a33;--card:rgba(28,3,7,.78)}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+    background:radial-gradient(ellipse 70% 65% at 50% 40%,#c8323b 0%,#8f1621 32%,#4a0a12 62%,#1c0307 100%)}
+  .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;backdrop-filter:blur(4px)}
+  h1{font-size:19px;margin:0 0 4px}
+  p.sub{margin:0 0 16px;color:var(--mut);font-size:13.5px;line-height:1.45}
+  .step{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:14px 0 8px}
+  .step b{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;background:#5a0f18;border:1px solid var(--line);color:#fff;font-size:12px}
+  .step.done b{background:#1f7a46;border-color:#4be08a}
+  .step.on{color:#fff}
+  button,input{font:inherit}
+  button.p{width:100%;padding:12px;border-radius:10px;border:1px solid #e9a0a8;background:#3a0a11;color:#fff;font-size:14.5px;cursor:pointer;margin-bottom:8px}
+  button.p:hover:not(:disabled){background:#5a1019}
+  button.p:disabled{opacity:.5;cursor:default}
+  button.link{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:12.5px;padding:4px 0}
+  input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#1c0307;color:#fff;font-size:16px;margin-bottom:8px}
+  input.code{letter-spacing:.5em;text-align:center;font-size:20px}
+  .msg{min-height:20px;font-size:13px;margin-top:6px;color:#ffd27a}
+  .msg.err{color:#ff9aa2}
+  .ok{color:#7ff0ac;font-size:13px;margin:0 0 4px}
+  .hide{display:none}
+  .fine{margin-top:14px;font-size:11.5px;color:var(--mut);line-height:1.45}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Veeral digital twin 101</h1>
+  <p class="sub">Private preview. Two quick checks: your email, then your WhatsApp number.</p>
+
+  <div class="step on" id="s1"><b>1</b> Verify your email</div>
+  <div id="p1">
+    <button class="p" id="g">Continue with Google (Gmail)</button>
+    <button class="p" id="m">Continue with Microsoft (Outlook)</button>
+  </div>
+  <p class="ok hide" id="who"></p>
+
+  <div class="step" id="s2"><b>2</b> Verify your WhatsApp number</div>
+  <div id="p2" class="hide">
+    <input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210">
+    <button class="p" id="send">Send code on WhatsApp</button>
+    <div id="p3" class="hide">
+      <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······">
+      <button class="p" id="check">Verify and open</button>
+      <button class="link" id="resend" type="button">Send a new code</button>
+    </div>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <p class="fine">Only approved email addresses can continue. The code arrives as a WhatsApp message and works for 10 minutes.</p>
+</main>
+
+<script src="/config.js"></script>
+<script type="module">
+const FB="https://www.gstatic.com/firebasejs/10.14.1/";
+const $=id=>document.getElementById(id);
+const msg=(t,err)=>{$("msg").textContent=t||"";$("msg").className="msg"+(err?" err":"")};
+const cfg=window.DTWIN_FIREBASE;
+let auth,mod,idToken="",challenge="";
+
+async function boot(){
+  if(!cfg||!cfg.apiKey){msg("Sign-in is not configured.",true);return}
+  const app=await import(FB+"firebase-app.js");
+  mod=await import(FB+"firebase-auth.js");
+  auth=mod.getAuth(app.initializeApp(cfg));
+}
+const ready=boot().catch(e=>msg("Could not start sign-in: "+(e&&e.message||e),true));
+
+async function signIn(kind){
+  await ready;if(!auth)return;
+  msg("Opening sign-in…");
+  try{
+    const prov=kind==="google"?new mod.GoogleAuthProvider():new mod.OAuthProvider("microsoft.com");
+    if(kind==="google")prov.setCustomParameters({prompt:"select_account"});
+    else prov.setCustomParameters({prompt:"select_account"});
+    const res=await mod.signInWithPopup(auth,prov);
+    idToken=await res.user.getIdToken();
+    $("who").textContent="Email confirmed: "+(res.user.email||"");
+    $("who").classList.remove("hide");$("p1").classList.add("hide");
+    $("s1").className="step done";$("s2").className="step on";$("p2").classList.remove("hide");
+    msg("");$("ph").focus();
+  }catch(e){
+    const c=e&&e.code||"";
+    if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")msg("Sign-in was closed. Try again.",true);
+    else if(c==="auth/unauthorized-domain")msg("This address is not yet approved in Firebase (authorized domains).",true);
+    else if(c==="auth/popup-blocked")msg("Your browser blocked the sign-in window. Allow pop-ups and try again.",true);
+    else msg("Sign-in failed: "+(e&&e.message||e),true);
+  }
+}
+$("g").onclick=()=>signIn("google");
+$("m").onclick=()=>signIn("microsoft");
+
+async function api(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({ok:false,error:"Unexpected reply from server."}));
+  if(!r.ok||!j.ok)throw new Error(j.error||"Request failed");
+  return j;
+}
+async function freshToken(){if(auth&&auth.currentUser)idToken=await auth.currentUser.getIdToken(true);return idToken}
+
+async function sendCode(){
+  msg("Sending code on WhatsApp…");$("send").disabled=true;
+  try{
+    const j=await api("/api/wa-send",{idToken:await freshToken(),phone:$("ph").value});
+    challenge=j.challenge;$("p3").classList.remove("hide");$("code").focus();
+    msg("Code sent. Check WhatsApp on that number.");
+  }catch(e){msg(e.message,true)}finally{$("send").disabled=false}
+}
+$("send").onclick=sendCode;$("resend").onclick=sendCode;
+
+$("check").onclick=async()=>{
+  msg("Checking…");$("check").disabled=true;
+  try{
+    const j=await api("/api/wa-verify",{idToken:await freshToken(),challenge,code:$("code").value});
+    msg("Verified. Opening…");
+    const n=new URLSearchParams(location.search).get("next");
+    location.href=(n&&n.startsWith("/app")?n:j.next);
+  }catch(e){msg(e.message,true)}finally{$("check").disabled=false}
+};
+$("code").addEventListener("keydown",e=>{if(e.key==="Enter")$("check").click()});
+</script>
+</body>
+</html>
