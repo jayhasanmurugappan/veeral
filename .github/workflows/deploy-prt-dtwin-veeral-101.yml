@@ -52,23 +52,9 @@ jobs:
           sed -i "s/REPLACED_BY_THE_DEPLOY_WORKFLOW/$id/" wrangler.toml
           npx --yes wrangler@4 d1 execute "$PROJECT" --remote --file=schema.sql
 
-      - name: Firebase web config from GitHub secrets
-        env:
-          K: ${{ secrets.VITE_FIREBASE_API_KEY }}
-          A: ${{ secrets.VITE_FIREBASE_APP_ID }}
-          D: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
-          P: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
-        run: |
-          if [ -n "$K" ] && [ -n "$A" ] && [ -n "$D" ] && [ -n "$P" ]; then
-            jq -n --arg k "$K" --arg a "$A" --arg d "$D" --arg p "$P" '{apiKey:$k,authDomain:$d,projectId:$p,appId:$a}' > /tmp/fb.json
-            printf '/* generated at deploy from GitHub secrets */\nwindow.DTWIN_FIREBASE = %s;\n' "$(cat /tmp/fb.json)" > portal/config.js
-            echo "Firebase config written from secrets"
-          else echo "::warning::VITE_FIREBASE_* secrets incomplete, keeping the committed public config"; fi
-
       - name: Push server secrets to Pages
         env:
           ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
-          FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           WHATSAPP_API_ACCESS_TOKEN: ${{ secrets.WHATSAPP_API_ACCESS_TOKEN }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           WHATSAPP_OTP_TEMPLATE_NAME: ${{ secrets.WHATSAPP_OTP_TEMPLATE_NAME }}
@@ -87,11 +73,26 @@ jobs:
             SESSION_SECRET=$(printf 'veeral-dtwin-session-v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
           fi
           export SESSION_SECRET
-          for n in SESSION_SECRET ALLOWED_EMAILS FIREBASE_PROJECT_ID WHATSAPP_API_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_OTP_TEMPLATE_NAME WHATSAPP_OTP_TEMPLATE_LANGUAGE ANTHROPIC_API_KEY ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID ELEVENLABS_TTS_MODEL ELEVENLABS_STT_MODEL ELEVENLABS_ISOLATE ELEVENLABS_ZERO_RETENTION; do
+          for n in SESSION_SECRET ALLOWED_EMAILS WHATSAPP_API_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_OTP_TEMPLATE_NAME WHATSAPP_OTP_TEMPLATE_LANGUAGE ANTHROPIC_API_KEY ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID ELEVENLABS_TTS_MODEL ELEVENLABS_STT_MODEL ELEVENLABS_ISOLATE ELEVENLABS_ZERO_RETENTION; do
             v="${!n}"
             if [ -n "$v" ]; then printf %s "$v" | npx --yes wrangler@4 pages secret put "$n" --project-name "$PROJECT" >/dev/null && echo "set $n"
             else echo "not provided: $n (left as it is on the Pages project)"; fi
           done
+
+      - name: Connect to the MurugappanAI gateway (only once it is fully configured)
+        run: |
+          MASTER=$(printf 'mai-gateway-master-v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
+          TOKEN=$(printf 'site|veeral' | openssl dgst -sha256 -hmac "$MASTER" -r | cut -d' ' -f1)
+          for base in https://api.murugappaai.com https://murugappaai-gateway.pages.dev; do
+            h=$(curl -s --max-time 15 "$base/v1/health" || true)
+            if echo "$h" | jq -e '.configured.master and .configured.anthropic and .configured.elevenlabs and .configured.whatsapp' >/dev/null 2>&1; then
+              printf %s "$TOKEN" | npx --yes wrangler@4 pages secret put MAI_SITE_TOKEN --project-name "$PROJECT" >/dev/null
+              printf %s "$base" | npx --yes wrangler@4 pages secret put MAI_GATEWAY_URL --project-name "$PROJECT" >/dev/null
+              echo "Using the gateway at $base"; exit 0
+            fi
+          done
+          npx --yes wrangler@4 pages secret delete MAI_SITE_TOKEN --project-name "$PROJECT" >/dev/null 2>&1 || true
+          echo "::warning::Gateway not fully configured yet; this site keeps using its own keys if present."
 
       - name: Deploy
         run: npx --yes wrangler@4 pages deploy portal --project-name "$PROJECT" --branch main --commit-dirty=true

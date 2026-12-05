@@ -132,4 +132,22 @@ const sp = await speak({ request: new Request("https://t.example/api/speak", { m
 assert.equal(sp.status, 200); assert.equal(sp.headers.get("content-type"), "audio/mpeg");
 globalThis.fetch = prev;
 
+// 11. Gateway mode: with MAI_SITE_TOKEN set, voice and OTP go through the gateway and this site needs no provider keys
+const gwCalls = [];
+globalThis.fetch = async (url, init) => {
+  const u = String(url); gwCalls.push(u);
+  if (u.includes("securetoken@system")) return new Response(JSON.stringify({ keys: [jwk] }));
+  if (u === "https://gw.example/v1/otp") { assert.equal(init.headers["x-site"], "veeral"); assert.match(init.headers.authorization, /^Bearer T0K$/); const b = JSON.parse(init.body); assert.match(b.code, /^\d{6}$/); return new Response("{}"); }
+  if (u === "https://gw.example/v1/ask") { assert.match(init.headers["x-who"], /^[a-f0-9]{64}$/); return new Response(JSON.stringify({ ok: true, answer: "via gateway" })); }
+  if (u === "https://gw.example/v1/speak") return new Response("MP3");
+  throw new Error("direct provider call in gateway mode: " + u);
+};
+const gwEnv = { SESSION_SECRET: env.SESSION_SECRET, MAI_SITE_TOKEN: "T0K", MAI_GATEWAY_URL: "https://gw.example" };
+r = await j(await waSend({ request: post("/api/wa-send", { idToken: await idToken({}, "google.com"), phone: "+919876543210" }), env: gwEnv }));
+assert.equal(r.status, 200);
+r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("hi") }), env: gwEnv }));
+assert.equal(r.status, 200); assert.equal(r.answer, "via gateway");
+const sp2 = await speak({ request: new Request("https://t.example/api/speak", { method: "POST", headers: hdr, body: JSON.stringify({ text: "hello" }) }), env: gwEnv });
+assert.equal(sp2.status, 200);
+
 console.log("all portal checks passed");

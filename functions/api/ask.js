@@ -1,4 +1,5 @@
 import { fail, httpError, json, readSession, sha256hex } from "../lib/util.js";
+import { gwHeaders, gwOn, gwUrl } from "../lib/gw.js";
 
 // MurugappanAI (an India4o property). Walkie-talkie only: one recording of at most 60 seconds per turn.
 // Voice in: ElevenLabs speech-to-text. Answer: Claude through our own API key. Nothing is trained on anything.
@@ -29,6 +30,14 @@ export async function onRequestPost({ request, env }) {
   try {
     const session = await readSession(env, request).catch(() => null);
     if (!session) throw httpError(401, "Verify your email and WhatsApp first.");
+    if (gwOn(env)) {
+      const inForm = await request.formData();
+      const fd = new FormData();
+      for (const k of ["lang", "secs", "audio"]) if (inForm.get(k) != null) fd.append(k, inForm.get(k));
+      const g = await fetch(gwUrl(env, "/v1/ask"), { method: "POST", headers: gwHeaders(env, { "x-who": await sha256hex(session.e) }), body: fd, signal: AbortSignal.timeout(65000) }).catch(() => null);
+      if (!g) throw httpError(502, "MurugappanAI is not reachable right now. Please try again.");
+      return new Response(await g.text(), { status: g.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    }
     if (!env.ELEVENLABS_API_KEY || !env.ANTHROPIC_API_KEY) throw httpError(503, "MurugappanAI voice is not configured yet.");
 
     const form = await request.formData();
