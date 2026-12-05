@@ -1,11 +1,11 @@
 import { isAdmin, readSession } from "./lib/util.js";
 
-// /app needs a session that passed BOTH email and WhatsApp verification. /admin and /api/admin additionally need Jay's Gmail + his WhatsApp number.
+// /app needs a session that passed BOTH email and WhatsApp verification. /admini (the admin page) and /api/admin additionally need Jay's Gmail + his WhatsApp number.
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const p = url.pathname;
   const isApp = p === "/app" || p.startsWith("/app/");
-  const isAdm = p === "/admin" || p.startsWith("/admin/") || p.startsWith("/api/admin");
+  const isAdm = p === "/admini" || p.startsWith("/admini/") || p.startsWith("/api/admin");
   if (isApp || isAdm) {
     let session = null;
     try { session = await readSession(context.env, context.request); } catch { session = null; }

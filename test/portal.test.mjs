@@ -183,13 +183,13 @@ const pingReq = () => reqAt("/api/ping", { method: "POST", headers: { cookie: ad
 assert.equal((await j(await ping({ request: pingReq(), env: env3 }))).status, 200);
 assert.equal((await j(await ping({ request: pingReq(), env: env3 }))).skipped, true, "pings closer than 20 s are not double counted");
 await speak({ request: reqAt("/api/speak", { method: "POST", headers: { cookie: admCk }, body: JSON.stringify({ text: "hello" }) }), env: env3 });
-const gate = async (email, phone) => { const c = "dtw_session=" + (await makeSession(env3, email, "x", phone)); return middleware({ request: reqAt("/admin/", { headers: { cookie: c } }), env: env3, next }); };
+const gate = async (email, phone) => { const c = "dtw_session=" + (await makeSession(env3, email, "x", phone)); return middleware({ request: reqAt("/admini/", { headers: { cookie: c } }), env: env3, next }); };
 assert.equal((await gate(ADM, ADM_PHONE)).status, 200);
 assert.equal((await gate(ADM, "+919876543210")).status, 404, "right email, wrong phone");
 assert.equal((await gate(VIEW, ADM_PHONE)).status, 404, "right phone, wrong email");
 assert.equal((await middleware({ request: reqAt("/api/admin/data"), env: env3, next })).status, 404);
 assert.equal((await gate.call(null, ADM, ADM_PHONE)).status, 200);
-assert.equal((await middleware({ request: reqAt("/admin/", { headers: { cookie: admCk } }), env: { ...env3, ADMIN_PHONE: "" }, next })).status, 404, "no admin until ADMIN_PHONE is set");
+assert.equal((await middleware({ request: reqAt("/admini/", { headers: { cookie: admCk } }), env: { ...env3, ADMIN_PHONE: "" }, next })).status, 404, "no admin until ADMIN_PHONE is set");
 const other = await adminData({ request: reqAt("/api/admin/data", { headers: { cookie: "dtw_session=" + (await makeSession(env3, VIEW, "x", ADM_PHONE)) } }), env: env3 });
 assert.equal(other.status, 404);
 const ad = await j(await adminData({ request: reqAt("/api/admin/data?days=7", { headers: { cookie: admCk } }), env: env3 }));
