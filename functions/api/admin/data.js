@@ -24,7 +24,7 @@ export async function onRequestGet({ request, env }) {
     const signins = await all(`SELECT ts, kind, email, phone, ip, city, region, country, ua, extra FROM events
       WHERE kind IN ('login_ok','code_wrong','otp_sent','denied') AND ts > ? ORDER BY ts DESC LIMIT 400`, since);
     const usage = await all(`SELECT ts, kind, email, ip, city, country, units, extra FROM events
-      WHERE kind IN ('stt_secs','tts_chars','llm_tokens') AND ts > ? ORDER BY ts DESC LIMIT 400`, since);
+      WHERE kind IN ('stt_secs','tts_chars','llm_tokens','voice_error','screenshot','video') AND ts > ? ORDER BY ts DESC LIMIT 400`, since);
     const totals = (await all(`SELECT SUM(kind='login_ok') AS logins, SUM(kind='denied') AS denied, SUM(CASE WHEN kind='ping' THEN units ELSE 0 END) AS secs_on_site,
         SUM(kind='stt_secs') AS questions, SUM(CASE WHEN kind='stt_secs' THEN units ELSE 0 END) AS stt_secs,
         SUM(CASE WHEN kind='tts_chars' THEN units ELSE 0 END) AS tts_chars, SUM(CASE WHEN kind='llm_tokens' THEN units ELSE 0 END) AS tokens

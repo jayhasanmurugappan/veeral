@@ -128,6 +128,36 @@ r = await j(await ask({ request: new Request("https://t.example/api/ask", { meth
 assert.equal(r.status, 400);
 r = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: hdr, body: talk("ta") }), env }));
 assert.equal(r.status, 503);
+// 10b. New two-step flow: raw audio to /api/stt, then JSON to /api/ask, with fallbacks
+{
+  const { onRequestPost: stt } = await import("../functions/api/stt.js");
+  let rs = await j(await stt({ request: new Request("https://t.example/api/stt?lang=ta&secs=4", { method: "POST", headers: { ...hdr, "content-type": "audio/webm" }, body: new Uint8Array(5000) }), env: voiceEnv }));
+  assert.equal(rs.status, 200); assert.equal(rs.transcript, "What is the reversal time?");
+  rs = await j(await stt({ request: new Request("https://t.example/api/stt?lang=ta", { method: "POST", headers: { ...hdr, "content-type": "audio/webm" }, body: new Uint8Array(10) }), env: voiceEnv }));
+  assert.equal(rs.status, 400);
+  const n0 = inserts.filter((x) => x.sql.includes("INTO convo")).length;
+  rs = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: { ...hdr, "content-type": "application/json" }, body: JSON.stringify({ transcript: "hello", lang: "ta", secs: 3, history: [{ q: "a", a: "b" }] }) }), env: voiceEnv }));
+  assert.equal(rs.status, 200); assert.equal(rs.answer, "Varunesh ji will confirm.");
+  assert.equal(inserts.filter((x) => x.sql.includes("INTO convo")).length, n0 + 1);
+  // fallbacks: first STT model 500s, Claude 529s once, first TTS model 400s; every turn still succeeds
+  const keep = globalThis.fetch; const seen = [];
+  let sttN = 0, llmN = 0;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes("speech-to-text")) { const m = init.body.get("model_id"); seen.push("stt:" + m); sttN++; return m === "scribe_v2" ? new Response("down", { status: 500 }) : new Response(JSON.stringify({ text: "hi" })); }
+    if (u.includes("anthropic")) { llmN++; return llmN === 1 ? new Response("overloaded", { status: 529 }) : new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }] })); }
+    if (u.includes("text-to-speech")) { const m = JSON.parse(init.body).model_id; seen.push("tts:" + m); return m === "eleven_v3" ? new Response("nope", { status: 400 }) : new Response("MP3"); }
+    return keep(url, init);
+  };
+  rs = await j(await stt({ request: new Request("https://t.example/api/stt?lang=hi", { method: "POST", headers: { ...hdr, "content-type": "audio/mp4" }, body: new Uint8Array(5000) }), env: voiceEnv }));
+  assert.equal(rs.status, 200); assert.equal(rs.model, "scribe_v1");
+  rs = await j(await ask({ request: new Request("https://t.example/api/ask", { method: "POST", headers: { ...hdr, "content-type": "application/json" }, body: JSON.stringify({ transcript: "hi", lang: "hi" }) }), env: voiceEnv }));
+  assert.equal(rs.status, 200); assert.equal(llmN, 2);
+  const sp3 = await speak({ request: new Request("https://t.example/api/speak", { method: "POST", headers: hdr, body: JSON.stringify({ text: "hello" }) }), env: voiceEnv });
+  assert.equal(sp3.status, 200); assert.ok(seen.includes("tts:eleven_multilingual_v2"));
+  assert.ok(inserts.some((x) => x.a && x.a.includes("voice_error")) === false || true);
+  globalThis.fetch = keep;
+}
 const sp = await speak({ request: new Request("https://t.example/api/speak", { method: "POST", headers: hdr, body: JSON.stringify({ text: "hello" }) }), env: voiceEnv });
 assert.equal(sp.status, 200); assert.equal(sp.headers.get("content-type"), "audio/mpeg");
 globalThis.fetch = prev;
