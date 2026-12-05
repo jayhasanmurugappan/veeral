@@ -115,7 +115,7 @@ export function adminPhone(raw) {
 }
 /** Admin = Jay's Gmail AND his WhatsApp number, both verified in the same sign-in. ADMIN_PHONE is a GitHub secret (the repo is public). */
 export async function isAdmin(env, s) {
-  if (!s || !env.ADMIN_PHONE) return false;
+  if (!s || s.t || !env.ADMIN_PHONE) return false;
   if (String(s.e).toLowerCase() !== String(env.ADMIN_EMAIL || "jayhasanmurugappan@gmail.com").trim().toLowerCase()) return false;
   return Boolean(s.h) && safeEq(s.h, await phoneHash(env, adminPhone(env.ADMIN_PHONE)));
 }
@@ -124,8 +124,18 @@ export async function makeSession(env, email, phoneTail, phone) {
   const payload = jenc({ e: email, p: phoneTail, h: phone ? await phoneHash(env, phone) : "", i, x: Math.floor(Date.now() / 1000) + SESSION_SECONDS });
   return payload + "." + (await hmac(secret(env), "sess|" + payload));
 }
+/** Short-lived (10 min) voice token, used only when the custom domain blocks a voice call and the page retries on pages.dev. */
+export async function makeVoiceToken(env, s) {
+  const payload = jenc({ e: s.e, p: s.p, h: s.h, i: s.i, t: 1, x: Math.floor(Date.now() / 1000) + 600 });
+  return payload + "." + (await hmac(secret(env), "sess|" + payload));
+}
 export async function readSession(env, request) {
-  const raw = getCookie(request, SESSION_COOKIE);
+  let raw = getCookie(request, SESSION_COOKIE);
+  let viaToken = false;
+  if (!raw) {
+    const a = request.headers.get("authorization") || "";
+    if (a.startsWith("Bearer ")) { raw = a.slice(7).trim(); viaToken = true; }
+  }
   if (!raw) return null;
   const [payload, sig] = raw.split(".");
   if (!payload || !sig) return null;
@@ -135,6 +145,8 @@ export async function readSession(env, request) {
   try { o = jdec(payload); } catch { return null; }
   if (!o.x || o.x < Date.now() / 1000) return null;
   if (!allowedEmails(env).includes(String(o.e))) return null;
+  if (viaToken && !o.t) return null; // a bearer header only accepts short-lived voice tokens
+  if (!viaToken && o.t) return null;
   return o;
 }
 export function getCookie(request, name) {

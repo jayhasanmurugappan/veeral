@@ -9,6 +9,7 @@ export async function onRequestPost({ request, env }) {
     const b = await request.json().catch(() => ({}));
     const sid = s.i || s.e;
     if (b.capture === "screenshot" || b.capture === "video") { await track(env, request, b.capture, { email: s.e, sid, units: 1 }); return json({ ok: true }); }
+    if (b.capture === "client_error") { await track(env, request, "client_error", { email: s.e, sid, units: 1, extra: String(b.detail || "").slice(0, 300) }); return json({ ok: true }); }
     if (b.start) { await track(env, request, "pageview", { email: s.e, sid, units: 0 }); return json({ ok: true }); }
     if (env.DB) {
       const last = await env.DB.prepare("SELECT MAX(ts) AS t FROM events WHERE kind = 'ping' AND sid = ?").bind(sid).first();

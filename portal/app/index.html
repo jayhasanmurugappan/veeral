@@ -543,17 +543,37 @@ requestAnimationFrame(frame);
   function stop(){if(!rec||rec.state==="inactive")return;clearInterval(tick);btn.classList.remove("rec");stopMeter();tapMode=false;buzz([15,40,15]);rec.stop()}
   function idle(){btn.disabled=false;btn.classList.remove("speak");tm.textContent="HOLD";ringBusy(false);st.textContent="Hold to talk, or tap once to start."}
 
+  var backup=null;
+  function report(d){try{fetch("/api/ping",{method:"POST",credentials:"same-origin",keepalive:true,headers:{"content-type":"application/json"},body:JSON.stringify({capture:"client_error",detail:d})})}catch(e){}}
+  async function getBackup(){if(backup&&backup.until>Date.now())return backup;var r=await fetch("/api/vtoken",{credentials:"same-origin"});var j=await r.json();backup={base:j.base,token:j.token,until:Date.now()+540000};return backup}
+  async function once(url,opt,useBackup){
+    var o=Object.assign({},opt),h=Object.assign({},opt.headers||{});
+    if(useBackup){var b=await getBackup();h.authorization="Bearer "+b.token;o.headers=h;o.credentials="omit";o.mode="cors";return fetch(b.base+url,o)}
+    o.headers=h;o.credentials="same-origin";return fetch(url,o);
+  }
   async function call(url,opt,tries){
-    for(var k=0;k<(tries||2);k++){
-      try{var r=await fetch(url,Object.assign({credentials:"same-origin"},opt));
-        if(r.status===401){location.href="/?next=/app/";throw new Error("Signed out")}
-        var ct=r.headers.get("content-type")||"";
-        if(ct.indexOf("json")<0){if(r.ok)return r;if(r.status>=500&&k+1<(tries||2)){await new Promise(function(z){setTimeout(z,900)});continue}throw new Error("Server error "+r.status+". Please try again.")}
+    var n=tries||2,lastErr=null;
+    for(var k=0;k<n+1;k++){
+      var useBackup=k>=1&&lastErr&&lastErr.blocked;
+      try{var r=await once(url,opt,useBackup);
+        if(r.status===401&&!useBackup){location.href="/?next=/app/";throw Object.assign(new Error("Signed out"),{code:401})}
+        var ct=r.headers.get("content-type")||"",ray=r.headers.get("cf-ray")||"";
+        if(ct.indexOf("json")<0){if(r.ok)return r;var tx=(await r.text().catch(function(){return""})).slice(0,200).replace(/\s+/g," ");
+          var title=(tx.match(/<title>([^<]*)/i)||[])[1]||"";
+          report(url.split("?")[0]+" "+r.status+(useBackup?" backup":"")+" ray="+ray+" "+(title||tx.slice(0,80)));
+          lastErr=Object.assign(new Error("Server error "+r.status+(title?" ("+title+")":"")+". Retrying…"),{blocked:true});
+          await new Promise(function(z){setTimeout(z,700)});continue}
         var j=await r.json();
-        if(!r.ok){if(r.status>=500&&k+1<(tries||2)){await new Promise(function(z){setTimeout(z,900)});continue}var er=new Error(j.error||("Error "+r.status));er.code=r.status;throw er}
+        if(!r.ok){if(r.status>=500&&k<n){lastErr=new Error(j.error);await new Promise(function(z){setTimeout(z,900)});continue}throw Object.assign(new Error(j.error||("Error "+r.status)),{code:r.status})}
         return j;
-      }catch(x){if(x.code||x.message==="Signed out"||k+1>=(tries||2))throw x;await new Promise(function(z){setTimeout(z,900)})}
+      }catch(x){if(x.code)throw x;report(url.split("?")[0]+" network "+(useBackup?"backup ":"")+(x.message||""));lastErr=Object.assign(x,{blocked:true});await new Promise(function(z){setTimeout(z,700)})}
     }
+    throw new Error((lastErr&&lastErr.message||"Network problem").replace(" Retrying…","")+" Please try again.");
+  }
+  async function speakFetch(text){
+    for(var k=0;k<3;k++){try{var r=await once("/api/speak",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text})},k>0);
+      if(r.ok&&(r.headers.get("content-type")||"").indexOf("audio")>=0)return r;report("/api/speak "+r.status+(k>0?" backup":""))}catch(x){report("/api/speak network "+(x.message||""))}}
+    return null;
   }
 
   async function send(){
@@ -584,8 +604,7 @@ requestAnimationFrame(frame);
       var typer=setInterval(function(){if(wi>=words.length){clearInterval(typer);body.className="body";return}body.textContent+=words[wi++];follow()},35);
       var meta=document.createElement("div");meta.className="meta";meta.innerHTML='<span class="spin"></span> preparing voice…';ai.appendChild(meta);
       st.textContent="Preparing the voice…";
-      var s2=Date.now(),sp=await fetch("/api/speak",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:b.answer}),credentials:"same-origin"}).catch(function(){return null});
-      if(!sp||!sp.ok){sp=await fetch("/api/speak",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:b.answer}),credentials:"same-origin"}).catch(function(){return null})}
+      var s2=Date.now(),sp=await speakFetch(b.answer);
       if(sp&&sp.ok&&(sp.headers.get("content-type")||"").indexOf("audio")>=0){
         var url=URL.createObjectURL(await sp.blob()),vms=Date.now()-s2;
         var play=function(){if(player)player.pause();player=new Audio(url);btn.disabled=false;btn.classList.add("speak");tm.textContent="STOP";ringBusy(true);

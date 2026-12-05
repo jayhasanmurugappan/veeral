@@ -233,3 +233,24 @@ assert.equal(ad.account.elevenlabs.character_limit, 100000);
 globalThis.fetch = prev;
 
 console.log("all portal checks passed");
+
+// 13. Backup voice route: a 10-minute bearer token works for voice, never for admin, and a bearer cannot carry a full session
+{
+  const { onRequestGet: vtoken } = await import("../functions/api/vtoken.js");
+  const { readSession: rs2, isAdmin: ia2 } = await import("../functions/lib/util.js");
+  const vt = await j(await vtoken({ request: new Request("https://t.example/api/vtoken", { headers: { cookie: ck } }), env }));
+  assert.equal(vt.status, 200); assert.match(vt.base, /pages\.dev$/);
+  const viaBearer = await rs2(env, new Request("https://x.example/api/stt", { headers: { authorization: "Bearer " + vt.token } }));
+  assert.ok(viaBearer && viaBearer.t === 1, "voice token accepted as bearer");
+  assert.equal(await ia2({ ...env, ADMIN_PHONE: "9999999999" }, viaBearer), false, "voice token never admin");
+  const full = decodeURIComponent(ck.split("=")[1]);
+  assert.equal(await rs2(env, new Request("https://x.example/", { headers: { authorization: "Bearer " + full } })), null, "full session not accepted as bearer");
+  assert.equal(await rs2(env, new Request("https://x.example/", { headers: { cookie: "dtw_session=" + vt.token } })), null, "voice token not accepted as cookie");
+  r = await vtoken({ request: new Request("https://t.example/api/vtoken"), env }); assert.equal(r.status, 401);
+  const { onRequest: apiMw } = await import("../functions/api/_middleware.js");
+  const pre = await apiMw({ request: new Request("https://p.pages.dev/api/stt", { method: "OPTIONS", headers: { origin: "https://prt-dtwin-veeral-101.i5o.in" } }), next: async () => new Response("x") });
+  assert.equal(pre.status, 204); assert.equal(pre.headers.get("access-control-allow-origin"), "https://prt-dtwin-veeral-101.i5o.in");
+  const other = await apiMw({ request: new Request("https://p.pages.dev/api/stt", { method: "OPTIONS", headers: { origin: "https://evil.example" } }), next: async () => new Response("x") });
+  assert.equal(other.headers.get("access-control-allow-origin"), null);
+  console.log("backup voice route checks passed");
+}
