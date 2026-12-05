@@ -60,6 +60,13 @@
   <div class="stage">
     <button class="fsb" id="fs" title="Full screen">⛶ Full screen</button><button class="fsb t on" id="ft1">1 · Reversal</button><button class="fsb t" id="ft2" style="left:112px">2 · Ground fault</button><button class="fsb act2" id="fsAct">Reverse polarity</button>
     <canvas id="c"></canvas>
+<div id="mai" aria-label="MurugappanAI walkie-talkie">
+  <div class="brand">MurugappanAI &middot; an India4o property &middot; walkie-talkie</div>
+  <div class="row" id="langs"></div>
+  <button id="ptt" type="button">HOLD TO TALK</button>
+  <div class="t" id="st">Hold the button and speak. Maximum 1 minute per turn.</div>
+  <div class="a" id="out"></div>
+</div>
     <div class="status"><span class="dot" id="dot"></span><span id="status">Ready</span></div>
   </div>
 
@@ -364,7 +371,7 @@ setScene(1);requestAnimationFrame(frame);
 </script>
 
 <style>
-#mai{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(560px,94vw);background:rgba(28,3,7,.88);border:1px solid rgba(255,208,212,.35);border-radius:14px;padding:10px 12px;color:#ffe9eb;font:13px system-ui,sans-serif;backdrop-filter:blur(6px)}
+#mai{display:none;flex:none;background:rgba(28,3,7,.9);border-top:1px solid rgba(255,208,212,.35);padding:10px 12px;color:#ffe9eb;font:13px system-ui,sans-serif;overflow:auto}
 #mai .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
 #mai .lg{border:1px solid rgba(255,208,212,.4);background:transparent;color:#ffd0d4;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
 #mai .lg.on{background:#c8323b;color:#fff;border-color:#c8323b}
@@ -374,15 +381,18 @@ setScene(1);requestAnimationFrame(frame);
 #mai .t{text-align:center;font-size:12px;opacity:.85;min-height:16px}
 #mai .a{margin-top:6px;max-height:84px;overflow:auto;text-align:center;line-height:1.35}
 #mai .a b{color:#ffd0d4}
+.stage.full #mai{display:flex;flex-direction:column;justify-content:center}
+.stage.full.land{display:grid;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:minmax(0,1fr) auto;--pw:min(360px,34vw)}
+.stage.full.land canvas{grid-column:1;grid-row:1;height:100%;min-height:0}
+.stage.full.land .status{grid-column:1;grid-row:2}
+.stage.full.land #mai{grid-column:2;grid-row:1 / 3;border-top:0;border-left:1px solid rgba(255,208,212,.35)}
+.stage.full.land .fsb{right:calc(var(--pw) + 8px)}
+.stage.full.land .fsb.t{right:auto}
+.stage.full:not(.land) .fsb.act2{bottom:calc(var(--ph,200px) + 62px)}
+.stage.full.land .fsb.act2{bottom:12px}
+#mai .a{flex:1 1 auto;min-height:40px}
 .brand{font-size:11px;opacity:.7;text-align:center}
 </style>
-<div id="mai" aria-label="MurugappanAI walkie-talkie">
-  <div class="brand">MurugappanAI &middot; an India4o property &middot; walkie-talkie</div>
-  <div class="row" id="langs"></div>
-  <button id="ptt" type="button">HOLD TO TALK</button>
-  <div class="t" id="st">Hold the button and speak. Maximum 1 minute per turn.</div>
-  <div class="a" id="out"></div>
-</div>
 <script>
 (function(){
   var L=[["gu","ગુજરાતી"],["ta","தமிழ்"],["en","English"],["mr","मराठी"],["hi","हिन्दी"]];
@@ -426,6 +436,23 @@ setScene(1);requestAnimationFrame(frame);
   btn.addEventListener("pointerdown",start);
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){btn.addEventListener(n,stop)});
   btn.addEventListener("contextmenu",function(e){e.preventDefault()});
+})();
+
+(function(){
+  var stage=document.querySelector('.stage'),mai=document.getElementById('mai'),out=document.getElementById('out');
+  // Dynamic layout: wide screens put the chat beside the 3D view, tall screens put it under. Rules, not an AI call, so it is instant and free.
+  function layout(){
+    if(!stage.classList.contains('full'))return;
+    var w=window.innerWidth,h=window.innerHeight,land=w>=700&&w>=h*1.15;
+    stage.classList.toggle('land',land);
+    out.style.maxHeight=land?'none':Math.max(48,Math.round(h*0.13))+'px';
+    stage.style.setProperty('--ph',(land?0:mai.offsetHeight)+'px');
+    if(typeof resize==='function')resize();
+  }
+  window.addEventListener('resize',layout);window.addEventListener('orientationchange',function(){setTimeout(layout,150)});
+  document.addEventListener('fullscreenchange',function(){setTimeout(layout,80)});
+  new MutationObserver(function(){setTimeout(layout,30);setTimeout(layout,350)}).observe(stage,{attributes:true,attributeFilter:['class']});
+  new ResizeObserver(function(){stage.style.setProperty('--ph',(stage.classList.contains('land')?0:mai.offsetHeight)+'px')}).observe(mai);
 })();
 </script>
 </body>
