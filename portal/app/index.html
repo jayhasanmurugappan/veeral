@@ -68,6 +68,10 @@
 .tools{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:6px}.tools .fsb{position:static}
 .stage.full.land .tools{right:calc(var(--pw) + 8px)}
 .fsb.rec.on{background:#b3121f;border-color:#ff8a94;animation:rb 1s infinite}@keyframes rb{50%{opacity:.6}}
+#fs{background:#8a0303;color:#fff;border-color:#ff2a2a;font-weight:700;animation:fsflash 1.1s ease-in-out infinite}
+#fs:hover{background:#b00000}
+@keyframes fsflash{0%,100%{background:#8a0303;box-shadow:0 0 0 0 rgba(255,30,30,.75)}50%{background:#d10a0a;box-shadow:0 0 0 7px rgba(255,30,30,0)}}
+.stage.full #fs{animation:none;background:#8a0303}
 </style>
 </head>
 <body>
