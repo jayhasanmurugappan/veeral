@@ -33,11 +33,14 @@
   #mesh{position:fixed;inset:0;z-index:0;pointer-events:none}
   .card{position:relative;z-index:2}
   .fine{margin-top:14px;font-size:11.5px;color:var(--mut);line-height:1.45}
+.vbrand{display:flex;align-items:center;gap:10px;margin:0 0 10px}.vbrand img{height:38px;width:auto}.vbrand .wm{display:block;height:15px;aspect-ratio:586/55;background:#fff;-webkit-mask:url(/assets/mask-word.png) left center/contain no-repeat;mask:url(/assets/mask-word.png) left center/contain no-repeat}.vbrand small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+.vc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,208,212,.25)}.vc a{color:#ffd0d4;text-decoration:none}.vc a:hover{text-decoration:underline}.vc span{opacity:.75;flex-basis:100%}
 </style>
 </head>
 <body>
 <canvas id="mesh" aria-hidden="true"></canvas>
 <main class="card">
+  <div class="vbrand"><img src="/assets/logo-mark.webp" alt="" width="52" height="38"><div><span class="wm" role="img" aria-label="Veeral Controls"></span><small>Veeral Controls Pvt. Ltd. · since 1993</small></div></div>
   <h1>Veeral digital twin 101</h1>
   <p class="sub">Private preview. Two quick checks: your email, then your WhatsApp number.</p>
 
@@ -61,6 +64,12 @@
   <div class="msg" id="msg" role="status"></div>
   <p class="fine">Only approved email addresses can continue. The code arrives as a WhatsApp message and works for 10 minutes.</p>
   <p class="fine">For security and to measure usage, this site records your sign-ins, time on the page, voice usage, IP address and approximate city.</p>
+<div class="vc">
+  <a href="tel:+919909943601">📞 +91 99099 43601</a>
+  <a href="https://wa.me/919909943601" target="_blank" rel="noopener">WhatsApp</a>
+  <a href="mailto:info@veeral.com">✉ info@veeral.com</a>
+  <span>B-29 GIDC, Sector-25, Gandhinagar 382044, Gujarat</span>
+</div>
 </main>
 
 <script src="/config.js"></script>

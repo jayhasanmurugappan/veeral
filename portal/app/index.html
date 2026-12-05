@@ -45,10 +45,16 @@
   .fine{color:var(--mut);font-size:11.5px;margin-top:10px}
   .key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0 2px}
   .key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:currentColor}
+.vbrand{display:flex;align-items:center;gap:10px;margin:0 0 10px}.vbrand img{height:38px;width:auto}.vbrand .wm{display:block;height:15px;aspect-ratio:586/55;background:#fff;-webkit-mask:url(/assets/mask-word.png) left center/contain no-repeat;mask:url(/assets/mask-word.png) left center/contain no-repeat}.vbrand small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+.vc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,208,212,.25)}.vc a{color:#ffd0d4;text-decoration:none}.vc a:hover{text-decoration:underline}.vc span{opacity:.75;flex-basis:100%}
+.tools{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:6px}.tools .fsb{position:static}
+.stage.full.land .tools{right:calc(var(--pw) + 8px)}
+.fsb.rec.on{background:#b3121f;border-color:#ff8a94;animation:rb 1s infinite}@keyframes rb{50%{opacity:.6}}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="vbrand"><img src="/assets/logo-mark.webp" alt="" width="52" height="38"><div><span class="wm" role="img" aria-label="Veeral Controls"></span><small>Veeral Controls Pvt. Ltd. · since 1993</small></div></div>
   <h1>Veeral reversing rectifier: two USPs in 3D <a href="/api/logout" style="float:right;font-size:12px;font-weight:400;color:#ffd0d4">Sign out</a></h1>
   <p class="sub">Offer to MAS Group: 3 × 8 kA, ±40 V water-cooled reversing rectifiers for the electro-coating line. Drag to rotate, scroll or pinch buttons to zoom.</p>
 
@@ -58,7 +64,7 @@
   </div>
 
   <div class="stage">
-    <button class="fsb" id="fs" title="Full screen">⛶ Full screen</button><button class="fsb t on" id="ft1">1 · Reversal</button><button class="fsb t" id="ft2" style="left:112px">2 · Ground fault</button><button class="fsb act2" id="fsAct">Reverse polarity</button>
+    <div class="tools"><button class="fsb" id="shot" title="Save a screenshot (PNG)">📷 Screenshot</button><button class="fsb rec" id="rec" title="Record a video of the animation (up to 60 s)">⏺ Record</button><button class="fsb" id="fs" title="Full screen">⛶ Full screen</button></div><button class="fsb t on" id="ft1">1 · Reversal</button><button class="fsb t" id="ft2" style="left:112px">2 · Ground fault</button><button class="fsb act2" id="fsAct">Reverse polarity</button>
     <canvas id="c"></canvas>
 <div id="mai" aria-label="MurugappanAI walkie-talkie">
   <div class="brand">MurugappanAI &middot; an India4o property &middot; walkie-talkie</div>
@@ -86,6 +92,12 @@
   <div class="key" id="key"></div>
   <div class="notes" id="notes"></div>
   <p class="fine">Panel shown: one 8 kA, ±40 V unit, 2.0 m wide × 1.4 m deep × 2.1 m high, next to a 5′10″ (1.78 m) man; the offer covers three units. Scene units are metres (floor grid = 1 m), but the transformer, tank and bus-bar runs are schematic. Illustrative animation, slowed down for viewing. It shows the working principle only: reversal time, trip threshold and trip time are not taken from the offer and must be quoted from Veeral's datasheet before this is shown to MAS Group.</p>
+<div class="vc">
+  <a href="tel:+919909943601">📞 +91 99099 43601</a>
+  <a href="https://wa.me/919909943601" target="_blank" rel="noopener">WhatsApp</a>
+  <a href="mailto:info@veeral.com">✉ info@veeral.com</a>
+  <span>Veeral Controls Pvt. Ltd. · B-29 GIDC, Sector-25, Gandhinagar 382044, Gujarat</span>
+</div>
 </div>
 
 <script>
@@ -319,7 +331,7 @@ function chart(series,cols,ymax){
   ctx.fillText(cols.length===1?'Rectifier current (0 line = centre)':'I GO (amber) vs I RETURN (cyan)',x0+6,y0+11);
 }
 function draw(){
-  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(CAP.on)CAP.bg();ctx.lineCap='round';ctx.lineJoin='round';
   ground();
   if(scene===1){
     const s=S1,I=s.I,pol=Math.abs(I)<0.06?0:Math.sign(I);
@@ -365,8 +377,37 @@ function draw(){
   ctx.globalAlpha=1;
 }
 let last=performance.now();
-function frame(now){$('ft1').classList.toggle('on',scene===1);$('ft2').classList.toggle('on',scene===2);$('fsAct').textContent=$('btnA').textContent;$('fsAct').disabled=$('btnA').disabled;const dt=Math.min(0.05,(now-last)/1000);last=now;tAbs+=dt;update(dt);draw();requestAnimationFrame(frame)}
-setScene(1);requestAnimationFrame(frame);
+function frame(now){$('ft1').classList.toggle('on',scene===1);$('ft2').classList.toggle('on',scene===2);$('fsAct').textContent=$('btnA').textContent;$('fsAct').disabled=$('btnA').disabled;const dt=Math.min(0.05,(now-last)/1000);last=now;tAbs+=dt;update(dt);draw();if(CAP.on)CAP.brand();requestAnimationFrame(frame)}
+setScene(1);
+/* ---------- screenshots and video (branded) ---------- */
+const CAP={on:false,logo:new Image(),
+  bg(){const g=ctx.createRadialGradient(W/2,H*.45,0,W/2,H*.45,Math.max(W,H)*.75);g.addColorStop(0,'#c8323b');g.addColorStop(.32,'#8f1621');g.addColorStop(.62,'#4a0a12');g.addColorStop(1,'#1c0307');ctx.save();ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore()},
+  brand(){ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;const h=34,y=H-h;ctx.fillStyle='rgba(20,3,6,.78)';ctx.fillRect(0,y,W,h);
+    let x=10;if(CAP.logo.complete&&CAP.logo.naturalWidth){const lh=22,lw=lh*CAP.logo.naturalWidth/CAP.logo.naturalHeight;ctx.drawImage(CAP.logo,x,y+6,lw,lh);x+=lw+8}
+    ctx.fillStyle='#fff';ctx.font='600 13px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText('Veeral Controls Pvt. Ltd.',x,y+h/2);
+    ctx.textAlign='right';ctx.font='12px system-ui,sans-serif';ctx.fillStyle='#ffd0d4';
+    ctx.fillText(W>520?'+91 99099 43601 · info@veeral.com · '+new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'+91 99099 43601',W-10,y+h/2);ctx.restore()},
+  name(ext){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'Veeral-twin-'+(scene===1?'reversal':'ground-fault')+'-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+ext},
+  save(blob,fn){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)},
+  rec:null,timer:0};
+CAP.logo.src='/assets/logo-mark.webp';
+$('shot').onclick=()=>{const was=CAP.on;CAP.on=true;draw();CAP.brand();cv.toBlob(b=>{CAP.on=was||!!CAP.rec;if(b)CAP.save(b,CAP.name('png'))},'image/png');
+  try{navigator.sendBeacon&&navigator.sendBeacon('/api/ping',new Blob([JSON.stringify({capture:'screenshot'})],{type:'application/json'}))}catch(e){}};
+$('rec').onclick=()=>{
+  if(CAP.rec){CAP.rec.stop();return}
+  if(!cv.captureStream||!window.MediaRecorder){alert('Video recording is not supported in this browser. Try Chrome, Edge or Safari 14.1+.');return}
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  const mt=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const st=cv.captureStream(30),chunks=[];let r;
+  try{r=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:5e6}:{})}catch(e){alert('Could not start recording: '+e.message);return}
+  CAP.on=true;CAP.rec=r;const b=$('rec');b.classList.add('on');let left=60;b.textContent='⏹ Stop '+left+'s';
+  CAP.timer=setInterval(()=>{left--;b.textContent='⏹ Stop '+left+'s';if(left<=0)r.stop()},1000);
+  r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  r.onstop=()=>{clearInterval(CAP.timer);CAP.rec=null;CAP.on=false;b.classList.remove('on');b.textContent='⏺ Record';st.getTracks().forEach(t=>t.stop());
+    const type=r.mimeType||mt||'video/webm';try{navigator.sendBeacon('/api/ping',new Blob([JSON.stringify({capture:'video'})],{type:'application/json'}))}catch(e){}CAP.save(new Blob(chunks,{type}),CAP.name(type.includes('mp4')?'mp4':'webm'))};
+  r.start(500);
+};
+requestAnimationFrame(frame);
 })();
 </script>
 
