@@ -80,7 +80,7 @@
     </div>
   </div>
   <div class="msg" id="msg" role="status"></div>
-  <p class="fine">Only approved email addresses can continue. The code arrives as a WhatsApp message and works for 10 minutes.</p>
+  <p class="fine">Sign in with any Google or Microsoft account, then verify your WhatsApp number. The code arrives as a WhatsApp message and works for 10 minutes.</p>
   <p class="fine">For security and to measure usage, this site records your sign-ins, time on the page, voice usage, IP address and approximate city.</p>
 <div class="vc">
   <a href="tel:+919909943601">📞 +91 99099 43601</a>
@@ -125,6 +125,7 @@ async function signIn(kind){
     if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")msg("Sign-in was closed. Try again.",true);
     else if(c==="auth/unauthorized-domain")msg("This address is not yet approved in Firebase (authorized domains).",true);
     else if(c==="auth/popup-blocked")msg("Your browser blocked the sign-in window. Allow pop-ups and try again.",true);
+    else if(kind!=="google"&&/access token|invalid_client|AADSTS/i.test(String(e&&e.message))){msg("Microsoft sign-in is being set up on our side. Please use Google for now.",true);try{fetch("/api/login-error",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({p:"microsoft",m:String(e.message).slice(0,400)})})}catch(x){}}
     else msg("Sign-in failed: "+(e&&e.message||e),true);
   }
 }
