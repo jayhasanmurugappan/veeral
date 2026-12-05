@@ -52,22 +52,45 @@ jobs:
           sed -i "s/REPLACED_BY_THE_DEPLOY_WORKFLOW/$id/" wrangler.toml
           npx --yes wrangler@4 d1 execute "$PROJECT" --remote --file=schema.sql
 
+      - name: Firebase web config from GitHub secrets
+        env:
+          K: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          A: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          D: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          P: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -n "$K" ] && [ -n "$A" ] && [ -n "$D" ] && [ -n "$P" ]; then
+            jq -n --arg k "$K" --arg a "$A" --arg d "$D" --arg p "$P" '{apiKey:$k,authDomain:$d,projectId:$p,appId:$a}' > /tmp/fb.json
+            printf '/* generated at deploy from GitHub secrets */\nwindow.DTWIN_FIREBASE = %s;\n' "$(cat /tmp/fb.json)" > portal/config.js
+            echo "Firebase config written from secrets"
+          else echo "::warning::VITE_FIREBASE_* secrets incomplete, keeping the committed public config"; fi
+
       - name: Push server secrets to Pages
         env:
-          SESSION_SECRET: ${{ secrets.DTWIN_SESSION_SECRET }}
-          ALLOWED_EMAILS: ${{ secrets.DTWIN_ALLOWED_EMAILS }}
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
+          FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           WHATSAPP_API_ACCESS_TOKEN: ${{ secrets.WHATSAPP_API_ACCESS_TOKEN }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           WHATSAPP_OTP_TEMPLATE_NAME: ${{ secrets.WHATSAPP_OTP_TEMPLATE_NAME }}
           WHATSAPP_OTP_TEMPLATE_LANGUAGE: ${{ secrets.WHATSAPP_OTP_TEMPLATE_LANGUAGE }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_TTS_MODEL: ${{ secrets.ELEVENLABS_TTS_MODEL }}
+          ELEVENLABS_STT_MODEL: ${{ secrets.ELEVENLABS_STT_MODEL }}
+          ELEVENLABS_ISOLATE: ${{ secrets.ELEVENLABS_ISOLATE }}
+          ELEVENLABS_ZERO_RETENTION: ${{ secrets.ELEVENLABS_ZERO_RETENTION }}
+          SESSION_SECRET: ${{ secrets.DTWIN_SESSION_SECRET }}
         run: |
-          for n in SESSION_SECRET ALLOWED_EMAILS WHATSAPP_API_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_OTP_TEMPLATE_NAME WHATSAPP_OTP_TEMPLATE_LANGUAGE ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID ANTHROPIC_API_KEY; do
+          # Nothing for you to add: the session-signing secret is derived from the Cloudflare token (stable, never printed).
+          if [ -z "$SESSION_SECRET" ]; then
+            SESSION_SECRET=$(printf 'veeral-dtwin-session-v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
+          fi
+          export SESSION_SECRET
+          for n in SESSION_SECRET ALLOWED_EMAILS FIREBASE_PROJECT_ID WHATSAPP_API_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_OTP_TEMPLATE_NAME WHATSAPP_OTP_TEMPLATE_LANGUAGE ANTHROPIC_API_KEY ELEVENLABS_API_KEY ELEVENLABS_VOICE_ID ELEVENLABS_TTS_MODEL ELEVENLABS_STT_MODEL ELEVENLABS_ISOLATE ELEVENLABS_ZERO_RETENTION; do
             v="${!n}"
             if [ -n "$v" ]; then printf %s "$v" | npx --yes wrangler@4 pages secret put "$n" --project-name "$PROJECT" >/dev/null && echo "set $n"
-            else echo "::warning::$n not set in GitHub secrets (left as it is on the Pages project)"; fi
+            else echo "not provided: $n (left as it is on the Pages project)"; fi
           done
 
       - name: Deploy

@@ -15,15 +15,13 @@ const FACTS = `
 - Selling point 1: almost instantaneous polarity reversal. Selling point 2: true earth-fault sensing and tripping using the GO and RETURN currents.
 - Both points reduce wastage on a high-speed line.
 - Veeral makes high-end rectifiers, most with IEC overload specs, and also cost-competitive, user-friendly, industry-specific rectifiers.
-- Veeral has been an ODM supplier to ABB for rectifiers below 20 kA. One ABB order, 2 x 2 x 6.5 kA, 38 V DC, water cooled, was installed at JSW Tarapur.
-- Veeral has a running engagement with the JSW group. Recent JSW orders are IGBT stack repairs and AC universal IGBT stack work.
 - One converter panel is planned as 2.0 m wide, 1.4 m deep and 2.1 m high.
 - The animation on this page is illustrative. The real reversal time and the earth-fault trip threshold are not in the offer documents and must come from Veeral's datasheet.`;
 
 function system(lang) {
   return `You are MurugappanAI, an India4o property, speaking inside Veeral Controls' private preview for the MAS Group reversing-rectifier offer.
 Reply only in ${lang.name}. Keep it to at most 60 words, in plain spoken sentences, no lists, no markdown, because it will be read aloud.
-Use only the facts below. If the question is not covered, say so plainly and say Varunesh ji will confirm. Never invent numbers.
+Use only the facts below. Never mention other customers, partners or other projects of Veeral. If the question is not covered, say so plainly and say Varunesh ji will confirm. Never invent numbers.
 Facts:${FACTS}`;
 }
 
@@ -51,11 +49,20 @@ export async function onRequestPost({ request, env }) {
 
     // 1. ElevenLabs speech-to-text. Zero-retention mode (enterprise plans) keeps ElevenLabs from storing the audio.
     const q = env.ELEVENLABS_ZERO_RETENTION === "1" ? "?enable_logging=false" : "";
+    // Optional noise cleanup (ElevenLabs Audio Isolation), behind a switch. Falls back to the raw recording on any problem.
+    let clip = audio, clipName = "talk." + (String(audio.type).includes("mp4") ? "m4a" : "webm");
+    if (env.ELEVENLABS_ISOLATE === "1") {
+      try {
+        const iso = new FormData(); iso.append("audio", audio, clipName);
+        const ir = await fetch("https://api.elevenlabs.io/v1/audio-isolation" + q, { method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY }, body: iso, signal: AbortSignal.timeout(20000) });
+        if (ir.ok) { clip = new Blob([await ir.arrayBuffer()], { type: "audio/mpeg" }); clipName = "talk.mp3"; }
+      } catch { /* keep the raw recording */ }
+    }
     const fd = new FormData();
     fd.append("model_id", env.ELEVENLABS_STT_MODEL || "scribe_v1");
     fd.append("language_code", lang.stt);
     fd.append("tag_audio_events", "false");
-    fd.append("file", audio, "talk." + (String(audio.type).includes("mp4") ? "m4a" : "webm"));
+    fd.append("file", clip, clipName);
     const s = await fetch("https://api.elevenlabs.io/v1/speech-to-text" + q, {
       method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY }, body: fd, signal: AbortSignal.timeout(25000),
     });
