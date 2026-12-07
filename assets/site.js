@@ -433,9 +433,48 @@ var R="#ff2a3d",G="#ffc857",P="#ff9aa5",W="#fff1f1",D="#1c0005",L="rgba(255,255,
 function jCol(){var cs=getComputedStyle(document.documentElement),g=function(v,d){return (cs.getPropertyValue(v)||"").trim()||d};R=g("--jacc",R);G=g("--jgold",G);P=g("--jrose",P);W=g("--jink",W);D=g("--jb1",D);L="color-mix(in srgb,"+W+" 35%,transparent)";for(var i=0;i<3;i++)JST[i].c=g("--js"+i,JST[i].c)}
 function jDraw(len,dur,begin){return '<animate attributeName="stroke-dashoffset" values="'+len+';0" dur="'+(dur||1.6)+'s" begin="'+(begin||0)+'s" fill="freeze"/>'}
 var JSC={
-origin:function(){var s='';[[60,R],[150,G],[240,P]].forEach(function(a,i){s+='<path d="M20 '+a[0]+' C120 '+a[0]+' 150 150 240 150" fill="none" stroke="'+a[1]+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="300" filter="url(#jg)">'+jDraw(300,1.4,i*.15)+'</path>'});
- [[R,0],[G,2.094],[P,4.188]].forEach(function(a){s+='<path d="'+jSin(240,460,150,26,90,a[1])+'" fill="none" stroke="'+a[0]+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="400" opacity=".9">'+jDraw(400,1.6,1.2)+'</path>'});
- return s+'<circle cx="240" cy="150" r="14" fill="'+W+'" filter="url(#jg)"><animate attributeName="r" values="0;18;12;16;12" dur="2.4s" begin="1s" fill="freeze"/></circle><circle cx="240" cy="150" r="20" fill="none" stroke="'+W+'" opacity="0"><animate attributeName="r" values="14;60" dur="2s" begin="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2s" begin="1.4s" repeatCount="indefinite"/></circle><text x="240" y="270" text-anchor="middle" style="fill:'+L+'" font-size="13" letter-spacing="4" font-family="monospace">GANDHINAGAR · 1993</text>'},
+origin:function(){var s='',SK="#a8714f",HR="#d9d6d2",SH="#f6f5f2",TR="#14254f";
+ [[60,R],[150,G],[240,P]].forEach(function(a,i){s+='<path d="M20 '+a[0]+' C90 '+a[0]+' 100 150 150 150" fill="none" stroke="'+a[1]+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="220" filter="url(#jg)">'+jDraw(220,1.4,i*.15)+'</path>'});
+ [[R,0],[G,2.094],[P,4.188]].forEach(function(a){s+='<path d="'+jSin(150,258,150,20,72,a[1])+'" fill="none" stroke="'+a[0]+'" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="260" opacity=".9">'+jDraw(260,1.4,1.1)+'</path>'});
+ s+='<circle cx="150" cy="150" r="12" fill="'+W+'" filter="url(#jg)"><animate attributeName="r" values="0;15;10;13;10" dur="2.4s" begin="1s" fill="freeze"/></circle><circle cx="150" cy="150" r="16" fill="none" stroke="'+W+'" opacity="0"><animate attributeName="r" values="12;48" dur="2s" begin="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2s" begin="1.4s" repeatCount="indefinite"/></circle>';
+ /* floor + shadows */
+ s+='<path d="M250 263H470" style="stroke:'+L+'" stroke-width="1"/><ellipse cx="300" cy="264" rx="46" ry="4" fill="rgba(0,0,0,.45)"/><ellipse cx="402" cy="264" rx="30" ry="4" fill="rgba(0,0,0,.5)"/>';
+ /* IGBT stack */
+ s+='<g><rect x="262" y="108" width="80" height="154" rx="5" fill="#22070c" style="stroke:'+L+'"/>'+
+  '<rect x="265" y="116" width="5" height="138" rx="1.5" fill="'+G+'" opacity=".9"/>'+
+  '<path d="M258 150H268" stroke="'+G+'" stroke-width="5" stroke-linecap="round"/>'+
+  '<path d="M258 150H268" stroke="'+W+'" stroke-width="2" stroke-dasharray="3 9"><animate attributeName="stroke-dashoffset" values="12;0" dur=".5s" repeatCount="indefinite"/></path>';
+ for(var i=0;i<3;i++){var y=118+i*46;s+='<rect x="274" y="'+y+'" width="50" height="36" rx="3" fill="#17171c" stroke="#4d4d57"/>'+
+  '<circle cx="283" cy="'+(y+8)+'" r="3" fill="'+G+'"/><circle cx="315" cy="'+(y+8)+'" r="3" fill="'+G+'"/><path d="M270 '+(y+8)+'H280" stroke="'+G+'" stroke-width="3"/>'+
+  '<text x="299" y="'+(y+26)+'" text-anchor="middle" font-size="8" letter-spacing="1.5" font-family="monospace" style="fill:'+L+'">IGBT</text>'+
+  '<circle cx="299" cy="'+(y+8)+'" r="2.2" fill="'+(i===1?"#3ddc84":R)+'"><animate attributeName="opacity" values="1;.2;1" dur="'+(1.1+i*.35)+'s" repeatCount="indefinite"/></circle>'}
+ for(var k=0;k<18;k++)s+='<rect x="327" y="'+(116+k*7.6)+'" width="12" height="3.4" rx="1" fill="#8a8a94" opacity=".85"/>';
+ s+='<path d="M341 126 q4 -6 0 -12 q-4 -6 0 -12" fill="none" stroke="'+P+'" stroke-width="1.4" opacity=".0"><animate attributeName="opacity" values="0;.6;0" dur="2.6s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -6" dur="2.6s" repeatCount="indefinite"/></path></g>';
+ /* Mr. Varunesh: white shirt tucked into dark blue trousers, polished shoes */
+ s+='<g>'+
+  '<path d="M384 180 L399 180 L397 257 L381 257 Z" fill="'+TR+'"/><path d="M401 180 L416 180 L420 257 L403 257 Z" fill="'+TR+'"/>'+
+  '<path d="M390 186 L389 255 M410 186 L412 255" stroke="#2b4583" stroke-width="1"/>'+
+  '<path d="M374 258 q2 -6 12 -6 h11 v8 h-23 z" fill="#0b0b0d"/><path d="M403 252 h11 q10 0 12 6 v2 h-23 z" fill="#0b0b0d"/>'+
+  '<ellipse cx="381" cy="255" rx="4" ry="1.3" fill="#fff" opacity=".7"><animate attributeName="opacity" values=".15;.85;.15" dur="2.2s" repeatCount="indefinite"/></ellipse>'+
+  '<ellipse cx="419" cy="255" rx="4" ry="1.3" fill="#fff" opacity=".7"><animate attributeName="opacity" values=".85;.15;.85" dur="2.2s" repeatCount="indefinite"/></ellipse>'+
+  '<path d="M378 124 Q400 115 422 124 L423 176 Q400 181 377 176 Z" fill="'+SH+'" stroke="rgba(0,0,0,.25)"/>'+
+  '<path d="M380 174 Q400 170 420 174" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.4"/>'+
+  '<rect x="381" y="175" width="38" height="6" rx="1.5" fill="#111"/><rect x="397" y="175.5" width="7" height="5" rx="1" fill="none" stroke="#c9c9d1" stroke-width="1.2"/>'+
+  '<path d="M400 120 V174" stroke="rgba(0,0,0,.18)"/><circle cx="400" cy="134" r=".9" fill="#999"/><circle cx="400" cy="146" r=".9" fill="#999"/><circle cx="400" cy="158" r=".9" fill="#999"/>'+
+  '<path d="M392 116 L400 126 L408 116" fill="'+SH+'" stroke="rgba(0,0,0,.3)"/>'+
+  '<rect x="405" y="134" width="11" height="12" rx="1.5" fill="none" stroke="rgba(0,0,0,.2)"/><path d="M408 129 V138" stroke="#1d2f6b" stroke-width="1.8" stroke-linecap="round"/><path d="M408 129 V131" stroke="'+G+'" stroke-width="1.8"/>'+
+  '<path d="M421 125 Q428 146 427 168" fill="none" stroke="'+SH+'" stroke-width="9" stroke-linecap="round"/><circle cx="427" cy="172" r="4.2" fill="'+SK+'"/>'+
+  '<g><animateTransform attributeName="transform" type="rotate" values="0 380 126;-4 380 126;0 380 126" dur="3.2s" repeatCount="indefinite"/>'+
+   '<path d="M380 126 Q368 142 362 156 L346 160" fill="none" stroke="'+SH+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'+
+   '<circle cx="343" cy="161" r="4.2" fill="'+SK+'"/><path d="M341 162 L332 168" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><circle cx="331" cy="168.5" r="1.8" fill="'+R+'" filter="url(#jg)"><animate attributeName="opacity" values="1;.3;1" dur=".8s" repeatCount="indefinite"/></circle></g>'+
+  '<rect x="395" y="104" width="10" height="13" rx="3" fill="'+SK+'"/>'+
+  '<ellipse cx="386.5" cy="96" rx="2.6" ry="4" fill="'+SK+'"/><ellipse cx="413.5" cy="96" rx="2.6" ry="4" fill="'+SK+'"/>'+
+  '<ellipse cx="400" cy="95" rx="13" ry="15.5" fill="'+SK+'"/>'+
+  '<path d="M387 92 Q386 79 400 78 Q414 79 413 92 Q410 84 404 86 Q400 82 396 86 Q390 84 387 92 Z" fill="'+HR+'"/>'+
+  '<rect x="390" y="91" width="8.5" height="6" rx="2" fill="rgba(255,255,255,.15)" stroke="#2a2a2a" stroke-width="1.2"/><rect x="401.5" y="91" width="8.5" height="6" rx="2" fill="rgba(255,255,255,.15)" stroke="#2a2a2a" stroke-width="1.2"/><path d="M398.5 93.5 H401.5" stroke="#2a2a2a" stroke-width="1.1"/>'+
+  '<path d="M400 97 v4" stroke="rgba(0,0,0,.25)" stroke-width="1"/><path d="M395 104.5 Q400 107.5 405 104.5" fill="none" stroke="#5a2f1f" stroke-width="1.3" stroke-linecap="round"/>'+
+ '</g>';
+ return s+'<text x="398" y="284" text-anchor="middle" style="fill:'+W+'" font-size="8.5" letter-spacing="1.4" font-family="monospace">VARUNESH KUMAR · CMD</text><text x="100" y="284" text-anchor="middle" style="fill:'+L+'" font-size="11" letter-spacing="3" font-family="monospace">GANDHINAGAR · 1993</text>'},
 pulse:function(){var w="M50 236 H170 L174 66 H320 L324 236 H430";return '<rect x="36" y="44" width="408" height="212" rx="10" fill="rgba(0,0,0,.35)" style="stroke:'+L+'"/><path d="M36 150H444M240 44V256" stroke="rgba(255,255,255,.12)" stroke-dasharray="4 6"/>'+
  '<path d="'+w+'" fill="none" stroke="'+R+'" stroke-width="4" stroke-dasharray="760" filter="url(#jg)"><animate attributeName="stroke-dashoffset" values="760;0;0" keyTimes="0;.6;1" dur="2.6s" repeatCount="indefinite"/></path>'+
  '<circle r="6" fill="'+G+'" filter="url(#jg)"><animateMotion path="'+w+'" dur="2.6s" keyPoints="0;1;1" keyTimes="0;.6;1" calcMode="linear" repeatCount="indefinite"/></circle>'+
