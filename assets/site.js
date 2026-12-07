@@ -199,7 +199,7 @@ contact:function(){return ''+
   '<div class="two"><label for="e_name">Name<input id="e_name" required></label><label for="e_co">Company<input id="e_co"></label></div>'+
   '<label for="e_int">Area of interest<select id="e_int"><option>General enquiry</option>'+GROUPS.map(function(g){return '<option>'+g+'</option>'}).join("")+'<option>OEM / ODM development</option><option>Careers</option></select></label>'+
   '<label for="e_msg">Your requirement<textarea id="e_msg" placeholder="Rating, application, standards, timeline"></textarea></label>'+
-  '<button class="btn wa" type="submit">Prepare WhatsApp message</button>'+
+  '<button class="btn wa" type="submit">Send on WhatsApp</button>'+
   '<div class="out" id="enqOut" hidden><textarea id="enqText" aria-label="Prepared message"></textarea><div class="copy"><a class="btn wa sm" id="enqLink" href="#" target="_blank" rel="noopener noreferrer">Open in WhatsApp</a><button class="btn ghost sm" id="enqCopy" type="button">Copy text</button><span class="mono muted" id="enqRef" style="font-size:.78rem"></span></div></div>'+
  '</form></div></div></section>'},
 
@@ -628,19 +628,20 @@ async function ask(q){
       var msgs=history.map(function(m,i){return i===0&&m.role==="user"?{role:"user",content:sys()+"\n\nVisitor question: "+m.content}:m});
       var r=await sampleFn(msgs,{cache:false,modelTier:"quick"});reply=(r&&r.text||"").trim();
     }catch(err){
-      if(err&&err.code==="rate_limited")reply="Many questions are coming in. Please wait a moment, or prepare the WhatsApp message now and the team will answer.";
+      if(err&&err.code==="rate_limited")reply="Many questions are coming in. Please wait a moment, or tap Send on WhatsApp now and the team will answer.";
       else sampleFn=null;
     }
   }
-  if(!reply)reply="Thanks. I have noted that. Tap Prepare WhatsApp message and the Veeral team will answer with exact details.";
+  if(!reply)reply="Thanks. I have noted that. Tap Send on WhatsApp and the Veeral team will answer with exact details.";
   wait.remove();addMsg(reply,"bot");history.push({role:"assistant",content:reply});busy=false;
 }
 function refCode(){return "VC-"+Date.now().toString(36).toUpperCase().slice(-5)+Math.random().toString(36).toUpperCase().slice(2,4)}
 function pageName(){return BYSLUG[route]?BYSLUG[route].n:(LABEL[route]||"Home")}
 function waUrl(t){return "https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(t)}
 $("#waCompose").addEventListener("click",async function(){
-  var btn=this,old=btn.textContent;btn.disabled=true;btn.textContent="Preparing...";
+  var btn=this,old=btn.textContent;btn.disabled=true;btn.textContent="Opening WhatsApp...";
   var ref=refCode(),text=null,users=history.filter(function(m){return m.role==="user"});
+  var waWin=(sampleFn&&users.length)?window.open("about:blank","_blank"):null;
   if(sampleFn&&users.length){
     try{
       var r=await sampleFn([{role:"user",content:"Write one WhatsApp message from a website visitor to the sales team of Veeral Controls. First person, polite, under 70 words, no emojis. Include the product or need, any rating, application and timeline the visitor mentioned, and ask for a call back. Output only the message text. Conversation:\n"+transcript()}],{cache:false,modelTier:"quick"});
@@ -652,6 +653,10 @@ $("#waCompose").addEventListener("click",async function(){
   if(text.indexOf(ref)<0)text+="\n\nRef: "+ref+" | Page: "+pageName();
   $("#waText").value=text;$("#waOut").hidden=false;$("#waRef").textContent=ref;
   $("#waLink").href=waUrl(text);btn.disabled=false;btn.textContent=old;
+  $("#waPanel").classList.add("wa-ready");
+  try{$("#waLink").scrollIntoView({block:"nearest"})}catch(e){}
+  if(waWin){try{waWin.opener=null;waWin.location.href=waUrl(text)}catch(e){window.open(waUrl(text),"_blank","noopener")}}
+  else window.open(waUrl(text),"_blank","noopener");
 });
 $("#waText").addEventListener("input",function(){$("#waLink").href=waUrl(this.value)});
 $("#waCopy").addEventListener("click",function(){$("#waText").select();var b=this;try{navigator.clipboard.writeText($("#waText").value).then(function(){b.textContent="Copied"})}catch(e){document.execCommand("copy")}});
@@ -664,6 +669,8 @@ function wireForm(){
     var ref=refCode();
     var t="Hello Veeral Controls, this is "+$("#e_name").value.trim()+($("#e_co").value.trim()?" from "+$("#e_co").value.trim():"")+". Interest: "+$("#e_int").value+". "+($("#e_msg").value.trim()||"Please contact me with details.")+"\n\nRef: "+ref+" | Page: Contact";
     $("#enqText").value=t;$("#enqOut").hidden=false;$("#enqRef").textContent=ref;$("#enqLink").href=waUrl(t);
+    window.open(waUrl(t),"_blank","noopener");
+    try{$("#enqLink").scrollIntoView({block:"nearest"})}catch(e){}
   });
   $("#enqText").addEventListener("input",function(){$("#enqLink").href=waUrl(this.value)});
   $("#enqCopy").addEventListener("click",function(){$("#enqText").select();var b=this;try{navigator.clipboard.writeText($("#enqText").value).then(function(){b.textContent="Copied"})}catch(e){document.execCommand("copy")}});

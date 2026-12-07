@@ -266,6 +266,7 @@ html.jny-lockpage,html.jny-lockpage body{overflow:hidden}
 .jthm .jprev{height:44px;border-radius:8px;border:1px solid var(--line);background:radial-gradient(160px 60px at 70% 40%,var(--jglow),var(--jb2) 50%,var(--jb1));display:flex;align-items:center;gap:8px;padding:0 12px;font:600 .9rem var(--mono);color:var(--jacc)}
 .jthm .jprev i{width:10px;height:10px;border-radius:50%}
 /* JNY-CSS-END */
+/* WA-FIX */#waLog{min-height:90px}.wa-foot{flex:0 1 auto;min-height:0;overflow-y:auto}.wa-foot #waText{min-height:90px;max-height:140px}#waPanel.wa-ready #waChips{display:none}/* WA-FIX-END */
 /* product detail */
 .crumbs{font-size:.85rem;color:var(--muted);margin-bottom:18px}
 .detail{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:start}
@@ -422,7 +423,7 @@ footer .fine{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);f
     <button class="btn primary sm" type="submit">Ask</button>
   </form>
   <div class="wa-foot">
-    <button class="btn wa" id="waCompose" type="button">Prepare WhatsApp message</button>
+    <button class="btn wa" id="waCompose" type="button">Send on WhatsApp</button>
     <div class="out" id="waOut" hidden="">
       <label for="waText">Message for the Veeral team (you can edit it)
         <textarea id="waText"></textarea>
